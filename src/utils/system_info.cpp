@@ -1,0 +1,93 @@
+#include "utils/system_info.hpp"
+#include "utils/fs.hpp"
+#include "utils/parse.hpp"
+#include <array>
+#include <cstring>
+#include <sys/utsname.h>
+#include <unistd.h>
+
+namespace computer_center::utils
+{
+    double readUptimeSeconds()
+    {
+        auto content = readFile("/proc/uptime", 4096);
+        if (!content.has_value())
+        {
+            return 0.0;
+        }
+        const auto token = firstToken(*content);
+        double value = 0.0;
+        if (!parseDouble(token, value))
+        {
+            return 0.0;
+        }
+        return value;
+    }
+
+    std::uint64_t readBootTimeEpoch()
+    {
+        auto content = readFile("/proc/stat", 512U * 1024U);
+        if (!content.has_value())
+        {
+            return 0;
+        }
+        std::string_view text = *content;
+        while (!text.empty())
+        {
+            const auto line = utils::nextLine(text);
+            if (line.starts_with("btime "))
+            {
+                std::uint64_t value = 0;
+                if (parseU64(trim(line.substr(6)), value))
+                {
+                    return value;
+                }
+            }
+        }
+        return 0;
+    }
+
+    SystemInfo gatherSystemInfo()
+    {
+        SystemInfo info;
+        std::array<char, 256> hostname{};
+        if (::gethostname(hostname.data(), hostname.size() - 1) == 0)
+        {
+            info.hostname = hostname.data();
+        }
+
+        struct utsname kernel {};
+        if (::uname(&kernel) == 0)
+        {
+            info.kernel = kernel.release;
+            info.architecture = kernel.machine;
+        }
+
+        if (auto osRelease = readFile("/etc/os-release", 64U * 1024U); osRelease.has_value())
+        {
+            std::string_view text = *osRelease;
+            while (!text.empty())
+            {
+                const auto line = utils::nextLine(text);
+                if (line.starts_with("PRETTY_NAME="))
+                {
+                    auto value = trim(line.substr(12));
+                    if (value.size() >= 2 && (value.front() == '"' || value.front() == '\'') && value.back() == value.front())
+                    {
+                        value.remove_prefix(1);
+                        value.remove_suffix(1);
+                    }
+                    if (!value.empty())
+                    {
+                        info.distro = std::string(value);
+                    }
+                    break;
+                }
+            }
+        }
+
+        info.uptimeSeconds = readUptimeSeconds();
+        info.bootTimeEpoch = readBootTimeEpoch();
+        return info;
+    }
+}

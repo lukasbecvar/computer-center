@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Computer Center</vendor>
+  <vendor_url>https://github.com/lukasbecvar/computer-center</vendor_url>
+  <icon_name>computer-center</icon_name>
+  <action id="io.github.lukasbecvar.computer-center.smart">
+    <description>Read the health of a disk</description>
+    <description xml:lang="cs">Čtení stavu disku</description>
+    <message>Authentication is required to read the SMART data of a disk</message>
+    <message xml:lang="cs">Pro čtení SMART dat disku je potřeba ověření</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@CC_HELPER_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">smart</annotate>
+  </action>
+  <action id="io.github.lukasbecvar.computer-center.memory">
+    <description>Read details about the memory modules</description>
+    <description xml:lang="cs">Čtení informací o paměťových modulech</description>
+    <message>Authentication is required to read details about the memory modules</message>
+    <message xml:lang="cs">Pro čtení informací o paměťových modulech je potřeba ověření</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@CC_HELPER_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">memory</annotate>
+  </action>
+</policyconfig>

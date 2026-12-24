@@ -1,0 +1,70 @@
+.TH COMPUTER-CENTER 1 "2026-12-23" "Computer Center" "User Commands"
+.SH NAME
+computer-center \- system overview, sensors and disk analysis
+.SH SYNOPSIS
+.B computer-center
+[\fB\-\-page\fR \fINAME\fR] [\fB\-\-minimized\fR] [\fB\-\-screenshot\fR \fIFILE\fR] [\fB\-\-size\fR \fIW\fRx\fIH\fR] [\fB\-\-delay\fR \fIMS\fR]
+.SH DESCRIPTION
+Shows CPU, memory, disks, temperatures, hardware and the operating system in one window.
+It only reads: nothing is deleted, no process is stopped and no setting of the system is changed.
+.PP
+The application runs without administrator rights.
+SMART data and details about memory modules are read by a small separate program that asks for a password through polkit.
+.SH OPTIONS
+.TP
+.BR \-\-page " " \fINAME\fR
+Open a page: dashboard, cpu, memory, disks, temperatures, hardware or system.
+.TP
+.B \-\-minimized
+Start hidden in the tray. Without a tray the window is shown.
+.TP
+.BR \-\-screenshot " " \fIFILE\fR
+Save a picture of the window as BMP and quit.
+.TP
+.BR \-\-size " " \fIW\fRx\fIH\fR
+Size of the window.
+.TP
+.BR \-\-delay " " \fIMS\fR
+Time to collect data before the screenshot is taken.
+.TP
+.BR \-V ", " \-\-version
+Show the version.
+.TP
+.BR \-h ", " \-\-help
+Show a short help.
+.SH KEYS
+.TP
+.B Ctrl+1 ... Ctrl+7
+Switch pages.
+.TP
+.B Ctrl+Tab
+Next tab on the Disks page.
+.TP
+.B Ctrl+F
+Filter processes.
+.TP
+.B F2
+Rename the selected sensor.
+.TP
+.B F5
+Read the page again.
+.TP
+.B F11
+Maximize the window.
+.TP
+.B Ctrl+,
+Settings.
+.TP
+.B Ctrl+W, Ctrl+Q
+Close the window, quit.
+.SH FILES
+.TP
+.I ~/.config/computer-center/config.toml
+Settings, including names and limits of sensors.
+.TP
+.I ~/.local/share/computer-center/logs/
+Log files.
+.SH SEE ALSO
+.BR smartctl (8),
+.BR dmidecode (8),
+.BR pkexec (1)

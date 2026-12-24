@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Computer Center
+GenericName=System Monitor
+GenericName[cs]=Sledování systému
+Comment=CPU, memory, disks, temperatures and hardware in one window
+Comment[cs]=Procesor, paměť, disky, teploty a hardware v jednom okně
+Exec=computer-center
+Icon=computer-center
+Terminal=false
+Categories=System;Monitor;
+Keywords=cpu;memory;disk;temperature;sensors;smart;hardware;process;
+StartupNotify=true
+StartupWMClass=computer-center

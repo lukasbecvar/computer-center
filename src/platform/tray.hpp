@@ -1,0 +1,63 @@
+#pragma once
+
+#include <atomic>
+#include <functional>
+#include <mutex>
+#include <string>
+#include <thread>
+
+struct DBusConnection;
+struct DBusMessage;
+
+namespace computer_center
+{
+    // StatusNotifierItem with a dbusmenu, served from its own thread and connection
+    class Tray
+    {
+        public:
+            // called on the tray thread
+            struct Callbacks
+            {
+                std::function<void()> onToggleWindow;
+                std::function<void()> onToggleMonitoring;
+                std::function<void()> onToggleAutostart;
+                std::function<void()> onExit;
+                std::function<bool()> isWindowVisible;
+                std::function<bool()> isMonitoring;
+                std::function<bool()> isAutostart;
+            };
+            Tray() = default;
+            ~Tray();
+            Tray(const Tray&) = delete;
+            Tray& operator=(const Tray&) = delete;
+            void start(Callbacks callbacks);
+            void stop();
+            // true while a desktop tray shows the icon; without one the window must not hide
+            [[nodiscard]] bool isAvailable() const { return m_registered.load(); }
+            void setTooltip(const std::string& text);
+            // menu labels depend on the state of the application
+            void refreshMenu() { m_menuChanged = true; }
+
+        private:
+            void run();
+            void registerItem();
+            void handle(DBusMessage* message);
+            void replyProperty(DBusMessage* message, bool all);
+            void replyMenuLayout(DBusMessage* message);
+            void replyMenuProperties(DBusMessage* message);
+            void onMenuClicked(int id) const;
+            void emitSignals();
+            DBusConnection* m_connection = nullptr;
+            Callbacks m_callbacks;
+            std::thread m_thread;
+            std::atomic<bool> m_stop{false};
+            std::atomic<bool> m_registered{false};
+            std::atomic<bool> m_menuChanged{false};
+            std::atomic<bool> m_tooltipChanged{false};
+            std::mutex m_mutex;
+            std::string m_tooltip;
+            std::string m_serviceName;
+            std::string m_iconName;
+            unsigned m_menuRevision = 1;
+    };
+}

@@ -1,0 +1,27 @@
+# dmidecode 3.6
+Getting SMBIOS data from sysfs.
+SMBIOS 3.3.0 present.
+
+Handle 0x0011, DMI type 17, 92 bytes
+Memory Device
+	Array Handle: 0x0010
+	Total Width: 64 bits
+	Size: 16 GB
+	Form Factor: SODIMM
+	Locator: DIMM 0
+	Bank Locator: P0 CHANNEL A
+	Type: DDR5
+	Speed: 5600 MT/s
+	Manufacturer: Example
+	Serial Number: 00000000
+	Part Number: EX-16G-5600
+	Rank: 1
+	Configured Memory Speed: 4800 MT/s
+	Configured Voltage: 1.1 V
+
+Handle 0x0012, DMI type 17, 92 bytes
+Memory Device
+	Size: No Module Installed
+	Locator: DIMM 1
+	Bank Locator: P0 CHANNEL B
+	Type: Unknown

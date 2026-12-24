@@ -1,0 +1,7 @@
+{"json_format_version":[1,0],"smartctl":{"version":[7,4],"exit_status":64},"device":{"name":"/dev/sda","info_name":"/dev/sda [SAT]","type":"sat","protocol":"ATA"},"model_name":"Example SSD 500GB","serial_number":"TEST0002","firmware_version":"2.0","logical_block_size":512,"smart_support":{"available":true,"enabled":true},"smart_status":{"passed":true},"ata_smart_attributes":{"revision":1,"table":[
+{"id":5,"name":"Reallocated_Sector_Ct","value":99,"worst":99,"thresh":10,"when_failed":"","raw":{"value":8,"string":"8"}},
+{"id":9,"name":"Power_On_Hours","value":90,"worst":90,"thresh":0,"when_failed":"","raw":{"value":45000,"string":"45000"}},
+{"id":177,"name":"Wear_Leveling_Count","value":88,"worst":88,"thresh":0,"when_failed":"","raw":{"value":210,"string":"210"}},
+{"id":190,"name":"Airflow_Temperature_Cel","value":40,"worst":20,"thresh":45,"when_failed":"past","raw":{"value":38,"string":"38"}},
+{"id":197,"name":"Current_Pending_Sector","value":100,"worst":100,"thresh":0,"when_failed":"","raw":{"value":0,"string":"0"}},
+{"id":241,"name":"Total_LBAs_Written","value":99,"worst":99,"thresh":0,"when_failed":"","raw":{"value":2097152,"string":"2097152"}}]},"temperature":{"current":38},"power_cycle_count":700,"power_on_time":{"hours":45000}}
