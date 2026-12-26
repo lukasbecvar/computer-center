@@ -8,7 +8,7 @@ usage() {
     cat <<EOF
 Usage: ./clean.sh [OPTIONS]
 
-Remove the CMake build directory.
+Remove the CMake build directory and the packages in dist/.
 
 Options:
   -b, --build-dir DIR  Build directory to remove (default: build)
@@ -51,14 +51,18 @@ if [[ -z "$BUILD_DIR" || "$BUILD_DIR" == "/" || "$BUILD_DIR" == "$ROOT_DIR" || \
     die "refusing to remove unsafe directory '$BUILD_DIR'"
 fi
 
-if [[ ! -e "$BUILD_DIR" ]]; then
-    printf 'Nothing to clean (%s not found)\n' "$BUILD_DIR"
-    exit 0
-fi
-if [[ ! -d "$BUILD_DIR" ]]; then
+if [[ -e "$BUILD_DIR" && ! -d "$BUILD_DIR" ]]; then
     die "refusing to remove non-directory '$BUILD_DIR'"
 fi
 
-printf 'Removing %s\n' "$BUILD_DIR"
-rm -rf -- "$BUILD_DIR"
-rm -rf -- "$ROOT_DIR"/build-package "$ROOT_DIR"/build-package-*
+removed=0
+for dir in "$BUILD_DIR" "$ROOT_DIR/dist" "$ROOT_DIR"/build-package "$ROOT_DIR"/build-package-*; do
+    if [[ -d "$dir" ]]; then
+        printf 'Removing %s\n' "$dir"
+        rm -rf -- "$dir"
+        removed=1
+    fi
+done
+if ((!removed)); then
+    printf 'Nothing to clean\n'
+fi

@@ -30,7 +30,7 @@ Recommended packages: `smartmontools` (SMART), `dmidecode` (memory modules), `po
 ./start.sh              # runs it (builds it first if it is missing)
 ./test.sh               # tests, offline
 ./test.sh -R Scanner    # some of them (ctest options)
-./clean.sh              # removes build/
+./clean.sh              # removes build/ and dist/
 ```
 Without Docker you need a C++20 compiler, CMake, Ninja, pkg-config, SDL3, libdbus, nlohmann-json and GoogleTest (or `--no-tests`). A build uses two jobs at the lowest priority unless you pass `-j`.SMART and memory modules work from the build folder too, polkit then shows its generic dialog.
 

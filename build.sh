@@ -151,7 +151,7 @@ elif [[ -f "$BUILD_DIR/CMakeCache.txt" ]]; then
     cached_src="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$BUILD_DIR/CMakeCache.txt" | head -n 1)"
     if [[ -n "$cached_src" && "$cached_src" != "$ROOT_DIR" ]]; then
         printf '==> Cleaning stale build cache (%s != %s)\n' "$cached_src" "$ROOT_DIR"
-        "$ROOT_DIR/clean.sh" -b "$BUILD_DIR"
+        rm -rf -- "$BUILD_DIR" # not clean.sh, finished packages in dist/ stay
     fi
 fi
 
