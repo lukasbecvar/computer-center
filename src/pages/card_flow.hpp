@@ -26,14 +26,14 @@ namespace computer_center::pages
         ui::Color color;
     };
 
-    // cards of different heights in one or two columns; every part except the title is optional and drawn in this order
+    // one card of a page, see cardFlow; every part except the title is optional and drawn in this order
     struct FlowCard
     {
         ui::Icon icon = ui::Icon::Computer;
         ui::Color color;
         std::string title; // what it is, e.g. the model
         std::string subtitle; // which part of the computer
-        bool wide = false; // spans both columns
+        bool wide = false; // always takes the whole width
         bool hero = false; // the large introduction of a page
         std::vector<Fact> tiles; // the most important numbers
         std::vector<Meter> meters;
@@ -46,5 +46,6 @@ namespace computer_center::pages
         bool actionEnabled = true;
     };
 
+    // cards in rows without holes: two neighbours always end at the same height, those that differ too much take the whole width
     void cardFlow(ui::UiContext& ctx, const ui::Rect& rect, const std::vector<FlowCard>& cards, ui::ScrollState& scroll);
 }

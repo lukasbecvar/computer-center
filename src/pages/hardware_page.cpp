@@ -172,6 +172,7 @@ namespace computer_center::pages
                 FlowCard boardCard(const sysinfo::BoardInfo& board) const
                 {
                     FlowCard card = makeCard(ui::Icon::Board, m_theme->warn, "Main board and firmware", join({board.boardVendor, board.boardName}));
+                    card.wide = true;
                     card.facts = {fact("BIOS version", board.biosVersion), fact("BIOS date", board.biosDate), fact("BIOS vendor", board.biosVendor), fact("Board version", board.boardVersion)};
                     return card;
                 }
@@ -220,6 +221,7 @@ namespace computer_center::pages
                 FlowCard memoryCard(std::uint64_t total) const
                 {
                     FlowCard card = makeCard(ui::Icon::Memory, m_theme->memory, "Memory", total > 0 ? utils::formatBytes(total) : "");
+                    card.wide = true;
                     if (const auto live = m_services.state.system.latest()->memory; live->available)
                     {
                         card.meters.push_back({"In use", utils::formatPercent(live->usedPercent), live->usedPercent / 100.0, m_theme->memory});
@@ -306,6 +308,7 @@ namespace computer_center::pages
                 {
                     const std::string status = battery.status == "Unknown" ? "" : battery.status;
                     FlowCard card = makeCard(ui::Icon::Battery, m_theme->good, join({battery.peripheral ? "Battery of a device" : "Battery", status}, ", "), join({battery.vendor, battery.model.empty() ? battery.name : battery.model}));
+                    card.wide = true;
                     if (battery.chargePercent.has_value())
                     {
                         card.meters.push_back({"Charge", utils::formatPercent(*battery.chargePercent, 0), *battery.chargePercent / 100.0, *battery.chargePercent < 15.0 ? m_theme->crit : m_theme->good});

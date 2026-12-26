@@ -1,6 +1,5 @@
 #include "pages/card_flow.hpp"
 #include <algorithm>
-#include <array>
 #include <cmath>
 
 namespace computer_center::pages
@@ -13,6 +12,7 @@ namespace computer_center::pages
         constexpr float kTileGap = 10.0F;
         constexpr float kMeterHeight = 36.0F;
         constexpr float kFactHeight = 42.0F;
+        constexpr float kFactStretch = 20.0F; // how much a row of facts may grow to match the neighbour
         constexpr float kChipHeight = 22.0F;
         constexpr float kChipStep = 28.0F;
         constexpr float kChipText = 11.0F;
@@ -72,15 +72,30 @@ namespace computer_center::pages
             return places;
         }
 
-        // draws the card, or only measures it when ctx is null
-        float layoutCard(const ui::Renderer& r, ui::UiContext* ctx, const FlowCard& card, const ui::Rect& area)
+        std::size_t factColumns(const FlowCard& card, float width)
+        {
+            // a few facts fit in one line, more of them read better in a regular grid
+            return columnsFor(width, 150.0F, 16.0F, card.facts.size() == 5 ? 5 : 4);
+        }
+
+        std::size_t factRows(const FlowCard& card, float cardWidth)
+        {
+            std::size_t rows = 0;
+            (void)placeFacts(card.facts, factColumns(card, cardWidth - 2.0F * kPadding), rows);
+            return rows;
+        }
+
+        // draws the card, or only measures it when ctx is null; stretch is added to every row of facts
+        float layoutCard(const ui::Renderer& r, ui::UiContext* ctx, const FlowCard& card, const ui::Rect& area, float stretch = 0.0F)
         {
             const float x = area.x + kPadding;
             const float width = area.w - 2.0F * kPadding;
             float y = area.y + headerHeight(card);
             if (!card.tiles.empty())
             {
-                const std::size_t columns = columnsFor(width, 150.0F, kTileGap, card.tiles.size());
+                std::size_t columns = columnsFor(width, 150.0F, kTileGap, card.tiles.size());
+                // no single tile alone in the last row
+                columns -= columns > 2 && card.tiles.size() % columns == 1 ? 1 : 0;
                 const float w = (width - kTileGap * static_cast<float>(columns - 1)) / static_cast<float>(columns);
                 for (std::size_t i = 0; ctx != nullptr && i < card.tiles.size(); ++i)
                 {
@@ -98,27 +113,33 @@ namespace computer_center::pages
                 const std::size_t rows = (card.tiles.size() + columns - 1) / columns;
                 y += static_cast<float>(rows) * (kTileHeight + kTileGap) + 4.0F;
             }
-            for (const auto& meter : card.meters)
+            if (!card.meters.empty())
             {
-                if (ctx != nullptr)
+                const std::size_t columns = columnsFor(width, 300.0F, 24.0F, card.meters.size());
+                const float w = (width - 24.0F * static_cast<float>(columns - 1)) / static_cast<float>(columns);
+                for (std::size_t i = 0; ctx != nullptr && i < card.meters.size(); ++i)
                 {
-                    ctx->r.drawText(meter.label, x, y, ctx->theme.textDim, 12.0F);
-                    ui::drawTextRight(ctx->r, x + width, y, ui::fitText(r, meter.value, width - r.textWidth(meter.label, 12.0F) - 12.0F, 12.0F), ctx->theme.text, 12.0F);
-                    ui::drawBar(ctx->r, ui::Rect{x, y + 19.0F, width, 6.0F}, meter.fraction, meter.color, ctx->theme);
+                    const auto& meter = card.meters[i];
+                    const float left = x + static_cast<float>(i % columns) * (w + 24.0F);
+                    const float top = y + static_cast<float>(i / columns) * kMeterHeight;
+                    ctx->r.drawText(meter.label, left, top, ctx->theme.textDim, 12.0F);
+                    ui::drawTextRight(ctx->r, left + w, top, ui::fitText(r, meter.value, w - r.textWidth(meter.label, 12.0F) - 12.0F, 12.0F), ctx->theme.text, 12.0F);
+                    ui::drawBar(ctx->r, ui::Rect{left, top + 19.0F, w, 6.0F}, meter.fraction, meter.color, ctx->theme);
                 }
-                y += kMeterHeight;
+                y += static_cast<float>((card.meters.size() + columns - 1) / columns) * kMeterHeight;
             }
             if (!card.facts.empty())
             {
                 y += card.meters.empty() ? 0.0F : 4.0F;
-                const std::size_t columns = columnsFor(width, 150.0F, 16.0F, 4);
+                const std::size_t columns = factColumns(card, width);
+                const float step = kFactHeight + stretch;
                 const float w = (width - 16.0F * static_cast<float>(columns - 1)) / static_cast<float>(columns);
                 std::size_t rows = 0;
                 const auto cells = placeFacts(card.facts, columns, rows);
                 for (std::size_t i = 0; ctx != nullptr && i < cells.size(); ++i)
                 {
                     const auto& fact = card.facts[i];
-                    const ui::Rect place{x + static_cast<float>(cells[i].column) * (w + 16.0F), y + static_cast<float>(cells[i].row) * kFactHeight, fact.wide ? width : w, kFactHeight};
+                    const ui::Rect place{x + static_cast<float>(cells[i].column) * (w + 16.0F), y + static_cast<float>(cells[i].row) * step, fact.wide ? width : w, kFactHeight};
                     ctx->r.drawText(ui::fitText(r, fact.label, place.w, 11.0F), place.x, place.y, ctx->theme.textFaint, 11.0F);
                     const std::string value = ui::fitText(r, fact.value, place.w, 13.0F);
                     ctx->r.drawText(value, place.x, place.y + 16.0F, fact.color, 13.0F);
@@ -127,7 +148,7 @@ namespace computer_center::pages
                         ctx->setTooltip(fact.value);
                     }
                 }
-                y += static_cast<float>(rows) * kFactHeight;
+                y += static_cast<float>(rows) * step;
             }
             if (!card.chips.empty())
             {
@@ -152,7 +173,7 @@ namespace computer_center::pages
             return y + 8.0F - area.y;
         }
 
-        void drawCard(ui::UiContext& ctx, const FlowCard& card, const ui::Rect& area)
+        void drawCard(ui::UiContext& ctx, const FlowCard& card, const ui::Rect& area, float stretch)
         {
             ui::Renderer& r = ctx.r;
             const auto& t = ctx.theme;
@@ -186,31 +207,48 @@ namespace computer_center::pages
                 ctx.setTooltip(card.title);
             }
             ctx.pushClip(area);
-            (void)layoutCard(r, &ctx, card, area);
+            (void)layoutCard(r, &ctx, card, area, stretch);
             ctx.popClip();
         }
 
-        // positions relative to the top; returns the height of everything
-        float arrange(const ui::Renderer& r, const std::vector<FlowCard>& cards, float width, bool twoColumns, std::vector<ui::Rect>& places)
+        struct Place
         {
-            const float columnW = (width - kGap) / 2.0F;
-            std::array<float, 2> bottom{0.0F, 0.0F};
+            ui::Rect area;
+            float stretch = 0.0F;
+        };
+
+        // positions relative to the top; returns the height of everything
+        float arrange(const ui::Renderer& r, const std::vector<FlowCard>& cards, float width, bool twoColumns, std::vector<Place>& places)
+        {
+            constexpr float kTolerance = 16.0F; // of empty space at the bottom of the shorter card
+            const float half = (width - kGap) / 2.0F;
+            float y = 0.0F;
             places.clear();
-            for (const auto& card : cards)
+            for (std::size_t i = 0; i < cards.size();)
             {
-                const bool wide = card.wide || !twoColumns;
-                const std::size_t column = wide || bottom[0] <= bottom[1] ? 0 : 1;
-                const float y = wide ? std::max(bottom[0], bottom[1]) : bottom[column];
-                ui::Rect place{static_cast<float>(column) * (columnW + kGap), y, wide ? width : columnW, 0.0F};
-                place.h = layoutCard(r, nullptr, card, place);
-                places.push_back(place);
-                bottom[column] = y + place.h + kGap;
-                if (wide)
+                if (twoColumns && i + 1 < cards.size() && !cards[i].wide && !cards[i + 1].wide)
                 {
-                    bottom.fill(bottom[column]);
+                    const float left = layoutCard(r, nullptr, cards[i], ui::Rect{0.0F, 0.0F, half, 0.0F});
+                    const float right = layoutCard(r, nullptr, cards[i + 1], ui::Rect{0.0F, 0.0F, half, 0.0F});
+                    const float missing = std::abs(left - right);
+                    const auto rows = static_cast<float>(factRows(cards[left < right ? i : i + 1], half));
+                    if (missing <= rows * kFactStretch + kTolerance)
+                    {
+                        const float height = std::max(left, right);
+                        const float stretch = rows > 0.0F ? std::min(kFactStretch, missing / rows) : 0.0F;
+                        places.push_back({ui::Rect{0.0F, y, half, height}, left < right ? stretch : 0.0F});
+                        places.push_back({ui::Rect{half + kGap, y, half, height}, left < right ? 0.0F : stretch});
+                        y += height + kGap;
+                        i += 2;
+                        continue;
+                    }
                 }
+                const float height = layoutCard(r, nullptr, cards[i], ui::Rect{0.0F, 0.0F, width, 0.0F});
+                places.push_back({ui::Rect{0.0F, y, width, height}});
+                y += height + kGap;
+                ++i;
             }
-            return std::max(0.0F, std::max(bottom[0], bottom[1]) - kGap);
+            return std::max(0.0F, y - kGap);
         }
     }
 
@@ -218,7 +256,7 @@ namespace computer_center::pages
     {
         constexpr float kScrollbar = 14.0F; // taken by beginScroll when the content is too high
         const bool twoColumns = rect.w >= 680.0F;
-        std::vector<ui::Rect> places;
+        std::vector<Place> places;
         float height = arrange(ctx.r, cards, rect.w, twoColumns, places);
         if (height > rect.h)
         {
@@ -227,10 +265,10 @@ namespace computer_center::pages
         (void)ctx.beginScroll(rect, height, scroll);
         for (std::size_t i = 0; i < cards.size(); ++i)
         {
-            const ui::Rect area{rect.x + places[i].x, rect.y + places[i].y - scroll.offset, places[i].w, places[i].h};
+            const ui::Rect area{rect.x + places[i].area.x, rect.y + places[i].area.y - scroll.offset, places[i].area.w, places[i].area.h};
             if (!area.intersect(rect).empty())
             {
-                drawCard(ctx, cards[i], area);
+                drawCard(ctx, cards[i], area, places[i].stretch);
             }
         }
         ctx.endScroll();

@@ -80,15 +80,16 @@ namespace computer_center::pages
                     }
 
                     FlowCard kernel = makeCard(ui::Icon::Kernel, t.gpu, "Linux kernel", os->kernel);
-                    kernel.facts = {fact("Build", os->kernelBuild, true), fact("Loaded modules", os->modules > 0 ? std::to_string(os->modules) : ""), fact("Service manager", os->init)};
+                    kernel.facts = {fact("Loaded modules", os->modules > 0 ? std::to_string(os->modules) : ""), fact("Service manager", os->init)};
                     FlowCard start = makeCard(ui::Icon::Power, t.good, "Last start", boot);
                     start.facts = {fact("Firmware", os->firmware)};
                     FlowCard desktop = makeCard(ui::Icon::Desktop, t.accent, "Desktop", os->desktop);
                     desktop.facts = {fact("Display server", os->session), fact("Shell", os->shell)};
                     FlowCard region = makeCard(ui::Icon::Globe, t.warn, "Language and time", os->locale);
                     region.facts = {fact("Time zone", os->timezone), fact("Host name", os->hostname)};
-                    FlowCard parameters = makeCard(ui::Icon::Parameters, t.textDim, "Passed by the boot loader", "Kernel parameters");
+                    FlowCard parameters = makeCard(ui::Icon::Parameters, t.textDim, "Linux kernel", "Build and start parameters");
                     parameters.wide = true;
+                    parameters.facts = {fact("Build", os->kernelBuild, true)};
                     parameters.chips = words(os->kernelParameters);
                     const std::vector<FlowCard> cards = {overview, kernel, desktop, start, region, parameters};
                     cardFlow(ctx, rect, cards, m_scroll);
