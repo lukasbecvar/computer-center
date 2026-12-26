@@ -42,6 +42,18 @@ namespace computer_center
             return value;
         }
 
+        std::optional<double> readRpm(const std::string& path)
+        {
+            const auto content = utils::readTrimmedFile(path);
+            std::int64_t raw = 0;
+            // zero is a standing fan; controllers without a sensor report nonsense above any real speed
+            if (!content.has_value() || !utils::parseI64(*content, raw) || raw < 0 || raw > 30000)
+            {
+                return std::nullopt;
+            }
+            return static_cast<double>(raw);
+        }
+
         SensorCategory classify(const std::string& chipName, const std::string& labelText, const std::string& devicePath)
         {
             const std::string chip = lower(chipName);
@@ -197,18 +209,31 @@ namespace computer_center
             for (const auto& input : sortedEntries(hwmon))
             {
                 const std::string file = input.filename().string();
-                if (!file.starts_with("temp") || !file.ends_with("_input"))
+                const bool fan = file.starts_with("fan");
+                if ((!fan && !file.starts_with("temp")) || !file.ends_with("_input"))
                 {
                     continue;
                 }
-                const std::string index = file.substr(4, file.size() - 10);
-                const std::string base = (hwmon / ("temp" + index)).string();
+                const std::string kind = fan ? "fan" : "temp";
+                const std::string index = file.substr(kind.size(), file.size() - kind.size() - 6);
+                const std::string base = (hwmon / (kind + index)).string();
                 const std::string label = utils::readTrimmedFile(base + "_label").value_or("");
 
                 DiscoveredSensor sensor;
-                sensor.id = sanitized("hwmon:" + chip + ":" + location + ":temp" + index);
+                sensor.id = sanitized("hwmon:" + chip + ":" + location + ":" + kind + index);
                 if (!ids.insert(sensor.id).second)
                 {
+                    continue;
+                }
+                if (fan)
+                {
+                    // the firmware fan of a laptop has no better name
+                    const std::string number = index == "1" ? "" : " " + index;
+                    sensor.name = !label.empty() ? label : (chip == "acpi_fan" ? "Fan" + number : "Fan " + index + " - " + chip);
+                    sensor.category = SensorCategory::Fan;
+                    sensor.source = "hwmon / " + chip + (label.empty() ? "" : " / " + label);
+                    sensor.read = [path = input.string()] { return readRpm(path); };
+                    result.push_back(std::move(sensor));
                     continue;
                 }
                 const std::string chipName = friendlyChipName(chip, devicePath);

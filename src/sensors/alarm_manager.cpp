@@ -19,7 +19,7 @@ namespace computer_center
 
     void AlarmManager::evaluate(const std::shared_ptr<Sensor>& sensor)
     {
-        if (!sensor)
+        if (!sensor || sensor->isFan())
         {
             return;
         }

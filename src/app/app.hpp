@@ -45,6 +45,7 @@ namespace computer_center
                 ToggleWindow,
                 ToggleMonitoring,
                 ToggleAutostart,
+                ShowTemperatures,
                 Quit
             };
 

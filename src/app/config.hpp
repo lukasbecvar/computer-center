@@ -19,7 +19,7 @@ namespace computer_center
         std::string logLevel = "INFO";
         int logMaxBytes = 1024 * 1024;
         int logMaxFiles = 3;
-        int historyMinutes = 15; // 5/15/30/60/180/720, 0 = whole session
+        int historyMinutes = 0; // 5/15/30/60/180/720, 0 = whole session; not saved, every start shows everything
         int alarmCooldownSeconds = 60;
         double warningTempC = 90.0; // CPU, GPU and board sensors; drives keep their own limits
         int windowWidth = 1240;

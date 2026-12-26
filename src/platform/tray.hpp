@@ -1,10 +1,12 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <functional>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 struct DBusConnection;
 struct DBusMessage;
@@ -22,9 +24,11 @@ namespace computer_center
                 std::function<void()> onToggleMonitoring;
                 std::function<void()> onToggleAutostart;
                 std::function<void()> onExit;
+                std::function<void()> onShowReadings;
                 std::function<bool()> isWindowVisible;
                 std::function<bool()> isMonitoring;
                 std::function<bool()> isAutostart;
+                std::function<std::vector<std::string>()> readings; // current values, shown on top of the menu
             };
             Tray() = default;
             ~Tray();
@@ -47,6 +51,7 @@ namespace computer_center
             void replyMenuProperties(DBusMessage* message);
             void onMenuClicked(int id) const;
             void emitSignals();
+            void updateReadings();
             DBusConnection* m_connection = nullptr;
             Callbacks m_callbacks;
             std::thread m_thread;
@@ -59,5 +64,9 @@ namespace computer_center
             std::string m_serviceName;
             std::string m_iconName;
             unsigned m_menuRevision = 1;
+            // used by the tray thread only
+            std::vector<std::string> m_shownReadings;
+            std::chrono::steady_clock::time_point m_menuUsed{};
+            std::chrono::steady_clock::time_point m_readingsChecked{};
     };
 }

@@ -44,12 +44,13 @@ namespace computer_center::pages
                     const int panelRows = columns == 3 ? 1 : 2;
                     constexpr float kMinCard = 158.0F;
                     constexpr float kMinPanel = 226.0F;
-                    const float minimum = static_cast<float>(cardRows) * (kMinCard + kGap) + static_cast<float>(panelRows) * (kMinPanel + kGap) - kGap;
+                    constexpr float kStrip = 62.0F;
+                    const float minimum = static_cast<float>(cardRows) * (kMinCard + kGap) + static_cast<float>(panelRows) * (kMinPanel + kGap) + kStrip;
                     const float width = ctx.beginScroll(rect, minimum, m_scroll);
                     // spare height goes to the charts and the lists alike
                     const float spare = std::max(0.0F, rect.h - minimum) / static_cast<float>(cardRows + panelRows);
                     const float cardH = kMinCard + std::min(spare, 90.0F);
-                    const float panelH = std::max(kMinPanel, (std::max(rect.h, minimum) - static_cast<float>(cardRows) * (cardH + kGap) - static_cast<float>(panelRows - 1) * kGap) / static_cast<float>(panelRows));
+                    const float panelH = std::max(kMinPanel, (std::max(rect.h, minimum) - static_cast<float>(cardRows) * (cardH + kGap) - static_cast<float>(panelRows) * kGap - kStrip) / static_cast<float>(panelRows));
                     const float w = (width - kGap * static_cast<float>(columns - 1)) / static_cast<float>(columns);
                     const float top = rect.y - m_scroll.offset;
                     const auto cell = [&](int index)
@@ -75,7 +76,8 @@ namespace computer_center::pages
                     };
                     topProcesses(ctx, panel(0), *snapshot, true);
                     topProcesses(ctx, panel(1), *snapshot, false);
-                    systemPanel(ctx, panel(2), *snapshot);
+                    temperaturesPanel(ctx, panel(2));
+                    systemStrip(ctx, ui::Rect{rect.x, panels + static_cast<float>(panelRows) * (panelH + kGap), width, kStrip}, *snapshot);
                     ctx.endScroll();
                 }
 
@@ -153,7 +155,7 @@ namespace computer_center::pages
                     const auto& t = ctx.theme;
                     ui::MetricCard card;
                     card.title = "GPU";
-                    card.onOpen = link("hardware");
+                    card.onOpen = link("gpu");
                     const auto& devices = snapshot.gpu->devices;
                     if (devices.empty())
                     {
@@ -216,7 +218,7 @@ namespace computer_center::pages
                         }
                     }
                     rateCard(ctx, rect, "Network", rx, tx, {"\xE2\x86\x93 ", "\xE2\x86\x91 "}, names.empty() ? "No active interface" : names,
-                        {{"Download", t.read, m_services.history("network.rx")}, {"Upload", t.write, m_services.history("network.tx"), false}}, {});
+                        {{"Download", t.read, m_services.history("network.rx")}, {"Upload", t.write, m_services.history("network.tx"), false}}, link("network"));
                 }
 
                 void diskCard(ui::UiContext& ctx, const ui::Rect& rect, const SystemSnapshot& snapshot) const
@@ -351,43 +353,73 @@ namespace computer_center::pages
                     }
                 }
 
-                void systemPanel(ui::UiContext& ctx, const ui::Rect& rect, const SystemSnapshot& snapshot) const
+                void temperaturesPanel(ui::UiContext& ctx, const ui::Rect& rect) const
                 {
                     const auto& t = ctx.theme;
-                    ui::linkPanel(ctx, rect, "System", link("system"));
+                    ui::linkPanel(ctx, rect, "Temperatures", link("temperatures"));
+                    const ui::Rect body{rect.x + 18.0F, rect.y + 40.0F, rect.w - 36.0F, rect.h - 48.0F};
+                    std::vector<std::shared_ptr<Sensor>> sensors;
+                    for (const auto& sensor : m_services.sensors.all())
+                    {
+                        if (sensor->visible() && sensor->hasValue())
+                        {
+                            sensors.push_back(sensor);
+                        }
+                    }
+                    if (sensors.empty())
+                    {
+                        ui::drawMessage(ctx.r, body, "No sensors found", {}, t);
+                        return;
+                    }
+                    // rows get a little closer before any sensor is left out
+                    const float row = std::clamp(body.h / static_cast<float>(sensors.size()), 20.0F, 26.0F);
+                    const auto count = std::min(sensors.size(), static_cast<std::size_t>(std::max(1.0F, body.h / row + 0.01F)));
+                    float y = body.y;
+                    for (std::size_t i = 0; i < count; ++i)
+                    {
+                        const auto& sensor = *sensors[i];
+                        const auto status = sensor.status();
+                        ui::Color color = t.text;
+                        if (status != SensorStatus::Normal)
+                        {
+                            color = status == SensorStatus::Critical ? t.crit : (status == SensorStatus::Warning ? t.warn : t.textFaint);
+                        }
+                        const std::string value = !sensor.available() ? "N/A" : ui::formatValue(sensor.current(), sensor.isFan() ? ui::Unit::Rpm : ui::Unit::Celsius);
+                        const float textY = y + (row - ctx.r.textHeight(12.0F)) / 2.0F;
+                        ctx.r.fillCircle(body.x + 3.0F, y + row / 2.0F, 3.0F, sensor.isFan() ? t.accent : (status == SensorStatus::Normal ? t.good : color));
+                        ui::drawTextRight(ctx.r, body.right(), textY, value, color, 12.0F);
+                        ctx.r.drawText(ui::fitText(ctx.r, sensor.displayName(), body.w - ctx.r.textWidth(value, 12.0F) - 28.0F, 12.0F), body.x + 14.0F, textY, t.textDim, 12.0F);
+                        y += row;
+                    }
+                }
+
+                // a few facts in one line
+                void systemStrip(ui::UiContext& ctx, const ui::Rect& rect, const SystemSnapshot& snapshot) const
+                {
+                    const auto& t = ctx.theme;
+                    ui::drawPanel(ctx.r, rect, t, ctx.hovered(rect));
+                    ctx.addHit(rect, [open = link("system")](const ui::MouseClick&) { open(); });
                     const auto& processes = snapshot.processes->processes;
                     unsigned long threads = 0;
-                    int running = 0;
                     for (const auto& process : processes)
                     {
                         threads += process.threads;
-                        running += process.state == 'R' ? 1 : 0;
-                    }
-                    char load[64];
-                    std::snprintf(load, sizeof(load), "%.2f  %.2f  %.2f", snapshot.cpu->loadAverage[0], snapshot.cpu->loadAverage[1], snapshot.cpu->loadAverage[2]);
-                    double hottest = 0.0;
-                    std::string hottestName;
-                    for (const auto& sensor : m_services.sensors.all())
-                    {
-                        if (sensor->visible() && sensor->available() && sensor->current() > hottest)
-                        {
-                            hottest = sensor->current();
-                            hottestName = sensor->displayName();
-                        }
                     }
                     const auto os = m_services.facts.os();
-                    std::vector<ui::KeyValue> rows = {
-                        {"Uptime", utils::formatUptime(snapshot.uptimeSeconds), t.text},
-                        {"Load", load, t.text},
-                        {"Processes", std::to_string(processes.size()) + "  (" + std::to_string(running) + " running)", t.text},
-                        {"Threads", std::to_string(threads), t.text},
-                        {"Hottest", hottest > 0.0 ? celsius(hottest) + "  " + hottestName : "N/A", hottest >= m_services.config.warningTempC ? t.warn : t.text},
-                        {"Kernel", os != nullptr ? os->kernel : "N/A", t.textDim},
-                        {"Desktop", os != nullptr && !os->desktop.empty() ? os->desktop + (os->session.empty() ? "" : "  " + os->session) : "N/A", t.textDim},
+                    std::vector<std::pair<const char*, std::string>> facts = {
+                        {"Uptime", utils::formatUptime(snapshot.uptimeSeconds)},
+                        {"Processes", std::to_string(processes.size())},
+                        {"Threads", std::to_string(threads)},
+                        {"Kernel", os != nullptr ? os->kernel : "N/A"},
+                        {"Desktop", os != nullptr && !os->desktop.empty() ? os->desktop + (os->session.empty() ? "" : ", " + os->session) : "N/A"},
                     };
-                    const auto fitting = static_cast<std::size_t>(std::max(1.0F, (rect.h - 44.0F) / ui::kKeyValueRowHeight));
-                    rows.resize(std::min(rows.size(), fitting));
-                    ui::drawKeyValueRows(ctx, ui::Rect{rect.x + 18.0F, rect.y + 38.0F, rect.w - 36.0F, rect.h - 44.0F}, rows);
+                    const float w = (rect.w - 36.0F) / static_cast<float>(facts.size());
+                    for (std::size_t i = 0; i < facts.size(); ++i)
+                    {
+                        const float x = rect.x + 18.0F + static_cast<float>(i) * w;
+                        ctx.r.drawText(facts[i].first, x, rect.y + 13.0F, t.textFaint, 11.0F);
+                        ctx.r.drawText(ui::fitText(ctx.r, facts[i].second, w - 12.0F, 13.0F), x, rect.y + 31.0F, t.text, 13.0F);
+                    }
                 }
 
                 ui::ScrollState m_scroll;

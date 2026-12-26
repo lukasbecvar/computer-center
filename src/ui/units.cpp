@@ -94,6 +94,8 @@ namespace computer_center::ui
             case Unit::Celsius: return number("%.1f \xC2\xB0""C", value);
             case Unit::BytesPerSecond: return utils::formatRate(value);
             case Unit::Megahertz: return value >= 1000.0 ? number("%.2f GHz", value / 1000.0) : number("%.0f MHz", value);
+            case Unit::Rpm: return number("%.0f RPM", value);
+            case Unit::Watt: return number(value < 10.0 ? "%.1f W" : "%.0f W", value);
             case Unit::Count: return value >= 10000.0 ? utils::formatCount(value) : number("%.0f", value);
         }
         return {};
@@ -122,6 +124,8 @@ namespace computer_center::ui
                 return number(std::fabs(value - std::round(value)) < 0.05 ? "%.0f" : "%.1f", value) + units[index];
             }
             case Unit::Megahertz: return number("%.1f GHz", value / 1000.0);
+            case Unit::Rpm: return number("%.0f", value);
+            case Unit::Watt: return number(whole ? "%.0f W" : "%.1f W", value);
             case Unit::Count: return value >= 1000.0 ? utils::formatCount(value) : number(whole ? "%.0f" : "%.1f", value);
         }
         return {};

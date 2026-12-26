@@ -38,7 +38,6 @@ TEST(Config, RoundTripWithAwkwardNames)
 {
     AppConfig config;
     config.refreshIntervalMs = 2000;
-    config.historyMinutes = 60;
     config.warningTempC = 82.5;
     config.closeToTray = false;
     config.scanPath = "/data/\"odd\" \\ #name";
@@ -51,7 +50,7 @@ TEST(Config, RoundTripWithAwkwardNames)
 
     const AppConfig loaded = Config::parse(Config::serialize(config));
     EXPECT_EQ(loaded.refreshIntervalMs, 2000);
-    EXPECT_EQ(loaded.historyMinutes, 60);
+    EXPECT_EQ(loaded.historyMinutes, 0);
     EXPECT_DOUBLE_EQ(loaded.warningTempC, 82.5);
     EXPECT_FALSE(loaded.closeToTray);
     EXPECT_EQ(loaded.scanPath, config.scanPath);
@@ -66,7 +65,7 @@ TEST(Config, BadValuesFallBack)
 {
     const AppConfig config = Config::parse("[app]\nrefresh_interval_ms = abc\nhistory_minutes = 17\nwarning_temp_c = nan\nshow_tray = maybe\nhidden_pages = \"dashboard, cpu\"\nsensor_interval_ms = 1\nnonsense\n[unknown]\nrefresh_interval_ms = 5000\n");
     EXPECT_EQ(config.refreshIntervalMs, 1000);
-    EXPECT_EQ(config.historyMinutes, 15);
+    EXPECT_EQ(config.historyMinutes, 0); // written by older versions, ignored
     EXPECT_DOUBLE_EQ(config.warningTempC, 90.0);
     EXPECT_TRUE(config.showTray);
     EXPECT_EQ(config.sensorIntervalMs, 250);
@@ -252,4 +251,26 @@ TEST(SysInfo, BatteryHealthFromCharge)
     EXPECT_NEAR(batteries[0].energyDesignWh.value_or(0), 75.0, 0.01);
     EXPECT_NEAR(batteries[0].powerW.value_or(0), 16.0, 0.01);
     EXPECT_FALSE(batteries[0].cycles.has_value());
+}
+
+TEST(Sensors, FansAreFoundWithoutLimits)
+{
+    const TempDir root;
+    writeSensors(root, "hwmon0", "hwmon1");
+    root.write("devices/fan/hwmon/hwmon2/name", "acpi_fan\n");
+    root.write("devices/fan/hwmon/hwmon2/fan1_input", "2200\n");
+    root.write("devices/fan/hwmon/hwmon2/fan2_input", "65535\n");
+    std::filesystem::create_directory_symlink(root / "devices/fan/hwmon/hwmon2", root / "class/hwmon/hwmon2");
+    SensorManager manager;
+    manager.addSource([&root] { return discoverSysfsSensors(root.str()); });
+    ASSERT_EQ(manager.discover(), 4U);
+    manager.setDefaultThresholds(50.0, 60.0);
+    manager.poll();
+    const auto all = manager.all();
+    const auto& fan = all[2]; // behind the temperatures
+    EXPECT_TRUE(fan->isFan());
+    EXPECT_EQ(fan->name(), "Fan");
+    EXPECT_DOUBLE_EQ(fan->current(), 2200.0);
+    EXPECT_EQ(fan->status(), SensorStatus::Normal); // 2200 is no temperature
+    EXPECT_FALSE(all[3]->available()); // nonsense of an unconnected input
 }

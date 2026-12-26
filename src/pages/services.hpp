@@ -9,10 +9,12 @@
 #include "sensors/sensor_manager.hpp"
 #include "sensors/sensor_monitor.hpp"
 #include "storage/block_devices.hpp"
+#include "sysinfo/links.hpp"
 #include "sysinfo/system.hpp"
 #include <atomic>
 #include <chrono>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -30,12 +32,14 @@ namespace computer_center::pages
             [[nodiscard]] std::shared_ptr<const std::vector<sysinfo::Battery>> batteries() const { return m_data->batteries.get(); }
             [[nodiscard]] std::shared_ptr<const sysinfo::OsInfo> os() const { return m_data->os.get(); }
             [[nodiscard]] std::shared_ptr<const std::vector<sysinfo::MemoryModule>> modules() const { return m_data->modules.get(); }
+            [[nodiscard]] std::shared_ptr<const std::map<std::string, sysinfo::NetworkLink>> links() const { return m_data->links.get(); }
             void setModules(std::vector<sysinfo::MemoryModule> modules) const { m_data->modules.set(std::move(modules)); }
             void refreshHardware();
             void refreshOs();
             // called while rendering; reads again only when the data are older
             void refreshDisksAfter(std::chrono::seconds age);
             void refreshBatteriesAfter(std::chrono::seconds age);
+            void refreshLinksAfter(std::chrono::seconds age);
 
         private:
             // shared with queued tasks, which may outlive this object
@@ -45,6 +49,7 @@ namespace computer_center::pages
                 AsyncValue<sysinfo::HardwareInfo> hardware;
                 AsyncValue<std::vector<sysinfo::Battery>> batteries;
                 AsyncValue<sysinfo::OsInfo> os;
+                AsyncValue<std::map<std::string, sysinfo::NetworkLink>> links;
                 AsyncValue<std::vector<sysinfo::MemoryModule>> modules;
             };
             using Clock = std::chrono::steady_clock;
@@ -53,6 +58,7 @@ namespace computer_center::pages
             std::shared_ptr<Data> m_data = std::make_shared<Data>();
             Clock::time_point m_disksAt{};
             Clock::time_point m_batteriesAt{};
+            Clock::time_point m_linksAt{};
     };
 
     // everything a page may use; owned by the application

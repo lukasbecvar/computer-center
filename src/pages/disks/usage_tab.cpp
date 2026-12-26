@@ -34,6 +34,11 @@ namespace computer_center::pages
                         open(m_result->directories[m_current].parent);
                         return true;
                     }
+                    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && m_scan.showsResult())
+                    {
+                        m_scan.showPlaces();
+                        return true;
+                    }
                     return false;
                 }
                 void onHide() override { m_scan.blur(); }

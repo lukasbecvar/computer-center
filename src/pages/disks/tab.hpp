@@ -35,6 +35,8 @@ namespace computer_center::pages
             [[nodiscard]] std::optional<ui::Rect> render(ui::UiContext& ctx, const ui::Rect& rect);
             bool onEvent(const SDL_Event& event);
             void blur() { m_path.blur(); }
+            void showPlaces() { m_choosing = true; }
+            [[nodiscard]] bool showsResult() const { return !m_choosing && !m_scanner.running() && result() != nullptr; }
             void start(const std::string& path);
             [[nodiscard]] std::shared_ptr<const storage::ScanResult> result() const { return m_scanner.result(); }
 

@@ -5,11 +5,13 @@ A native Linux desktop application that shows what is going on inside the comput
 ## Pages
 | Page | What it shows |
 |---|---|
-| Dashboard | CPU, memory, GPU, network, disk I/O, storage, top processes; cards open the details |
+| Dashboard | CPU, memory, GPU, network, disk I/O, storage, temperatures, top processes; cards open the details |
 | CPU | Usage split into user, system and I/O wait, every thread with its clock, load, pressure, processes |
 | Memory | What uses the memory, RAM and swap history, pressure, processes with PSS of the selected one |
+| GPU | Load, memory, temperature and power with history, clocks and driver |
 | Disks | Disks and partitions with live rates, space analysis (treemap and folder tree), the largest files, file types, SMART |
-| Temperatures | All sensors with history, minimum and maximum, own names, limits and alarms |
+| Network | Traffic of all interfaces or a single one, addresses, link speed, totals and errors |
+| Temperatures | All sensors and fan speeds with history, minimum and maximum, own names, limits and alarms |
 | Hardware | Processor, board, BIOS, graphics cards, memory modules, batteries, PCI and USB devices |
 | System | Distribution, kernel, session, Secure Boot; *Copy report* prepares a summary for a bug report |
 
@@ -39,7 +41,7 @@ Without Docker you need a C++20 compiler, CMake, Ninja, pkg-config, SDL3, libdbu
 ```
 
 ## Keys
-`Ctrl+1` to `Ctrl+7` pages, `Ctrl+Tab` disk tabs, `Ctrl+F` filter processes, `F2` rename a sensor, `F5` read again, `F11` maximize, `Ctrl+,` settings, `Ctrl+W` close, `Ctrl+Q` quit.
+`Ctrl+1` to `Ctrl+9` pages, `Ctrl+Tab` disk tabs, `Ctrl+F` filter processes, `F5` read again, `F11` maximize, `Ctrl+,` settings, `Ctrl+W` close, `Ctrl+Q` quit.
 
 ## Files
 - `~/.config/computer-center/config.toml` settings, sensor names and limits

@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 #include "platform/autostart.hpp"
+#include "ui/units.hpp"
 #include "utils/fs.hpp"
 #include "utils/logger.hpp"
 #include <algorithm>
@@ -168,7 +169,9 @@ namespace computer_center
         m_pages.push_back(pages::makeDashboardPage(*m_services));
         m_pages.push_back(pages::makeCpuPage(*m_services));
         m_pages.push_back(pages::makeMemoryPage(*m_services));
+        m_pages.push_back(pages::makeGpuPage(*m_services));
         m_pages.push_back(pages::makeDisksPage(*m_services));
+        m_pages.push_back(pages::makeNetworkPage(*m_services));
         m_pages.push_back(pages::makeTemperaturesPage(*m_services));
         m_pages.push_back(pages::makeHardwarePage(*m_services));
         m_pages.push_back(pages::makeSystemPage(*m_services));
@@ -452,6 +455,13 @@ namespace computer_center
                 m_config.startWithSystem = !m_config.startWithSystem;
                 configChanged();
                 break;
+            case Request::ShowTemperatures:
+                if (!m_config.hiddenPages.contains("temperatures"))
+                {
+                    selectPage("temperatures");
+                }
+                showWindow(true);
+                break;
             case Request::Quit:
                 m_running = false;
                 break;
@@ -528,6 +538,19 @@ namespace computer_center
         callbacks.onToggleMonitoring = [this] { post(Request::ToggleMonitoring); };
         callbacks.onToggleAutostart = [this] { post(Request::ToggleAutostart); };
         callbacks.onExit = [this] { post(Request::Quit); };
+        callbacks.onShowReadings = [this] { post(Request::ShowTemperatures); };
+        callbacks.readings = [this]
+        {
+            std::vector<std::string> lines;
+            for (const auto& sensor : m_sensors.all())
+            {
+                if (sensor->visible() && sensor->available())
+                {
+                    lines.push_back(sensor->displayName() + ":  " + ui::formatValue(sensor->current(), sensor->isFan() ? ui::Unit::Rpm : ui::Unit::Celsius));
+                }
+            }
+            return lines;
+        };
         callbacks.isWindowVisible = [this] { return m_windowShown.load(); };
         callbacks.isMonitoring = [this] { return m_monitoring.load(); };
         callbacks.isAutostart = [this] { return m_autostart.load(); };

@@ -167,16 +167,6 @@ namespace computer_center
             {
                 config.scanPath = unquote(value);
             }
-            else if (key == "history_minutes")
-            {
-                int minutes = config.historyMinutes;
-                readInt(value, minutes, 0, 720);
-                constexpr int allowed[] = {0, 5, 15, 30, 60, 180, 720};
-                if (std::find(std::begin(allowed), std::end(allowed), minutes) != std::end(allowed))
-                {
-                    config.historyMinutes = minutes;
-                }
-            }
             else if (key == "warning_temp_c")
             {
                 double celsius = 0.0;
@@ -276,7 +266,6 @@ namespace computer_center
         out << "# Computer Center configuration\n[app]\n"
             << "refresh_interval_ms = " << config.refreshIntervalMs << "\n"
             << "sensor_interval_ms = " << config.sensorIntervalMs << "\n"
-            << "history_minutes = " << config.historyMinutes << "\n"
             << "warning_temp_c = " << config.warningTempC << "\n"
             << "enable_notifications = " << boolText(config.enableNotifications) << "\n"
             << "alarm_cooldown_seconds = " << config.alarmCooldownSeconds << "\n"

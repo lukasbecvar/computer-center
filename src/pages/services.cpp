@@ -38,6 +38,21 @@ namespace computer_center::pages
         });
     }
 
+    void Facts::refreshLinksAfter(std::chrono::seconds age)
+    {
+        const auto now = Clock::now();
+        if (m_linksAt != Clock::time_point{} && now - m_linksAt < age)
+        {
+            return;
+        }
+        m_linksAt = now;
+        m_worker.post([data = m_data, wake = m_wake]
+        {
+            data->links.set(sysinfo::readNetworkLinks());
+            wake();
+        });
+    }
+
     void Facts::refreshBatteriesAfter(std::chrono::seconds age)
     {
         const auto now = Clock::now();

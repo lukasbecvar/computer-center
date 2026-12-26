@@ -89,7 +89,7 @@ namespace computer_center
     {
         return "Computer Center - system overview, sensors and disk analysis\n\n"
                "Usage: computer-center [options]\n"
-               "  --page NAME         open a page: dashboard, cpu, memory, disks, temperatures, hardware, system\n"
+               "  --page NAME         open a page: dashboard, cpu, memory, gpu, disks, network, temperatures, hardware, system\n"
                "  --minimized         start hidden in the tray\n"
                "  --screenshot FILE   save a picture of the window (BMP) and quit\n"
                "  --size WxH          window size\n"

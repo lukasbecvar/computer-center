@@ -10,6 +10,8 @@ namespace computer_center::ui
         Celsius,
         BytesPerSecond,
         Megahertz,
+        Rpm,
+        Watt,
         Count
     };
 

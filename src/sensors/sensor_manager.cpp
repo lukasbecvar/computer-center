@@ -57,7 +57,7 @@ namespace computer_center
                     entry.sensor->applyConfig(config->second);
                 }
             }
-            entry.ownLimits = item.warning.has_value() || item.critical.has_value();
+            entry.ownLimits = item.warning.has_value() || item.critical.has_value() || item.category == SensorCategory::Fan;
             if (entry.ownLimits)
             {
                 entry.sensor->setThresholds(item.warning, item.critical);
@@ -75,7 +75,7 @@ namespace computer_center
             m_configs[entry.sensor->id()] = entry.sensor->config();
         }
         m_entries = std::move(entries);
-        utils::logInfo("sensors: " + std::to_string(m_entries.size()) + " temperature inputs found");
+        utils::logInfo("sensors: " + std::to_string(m_entries.size()) + " inputs found");
         return m_entries.size();
     }
 

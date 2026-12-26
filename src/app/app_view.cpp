@@ -179,6 +179,9 @@ namespace computer_center
         float y = kTitleHeight + 18.0F;
         const float w = barW - 24.0F;
         bool computerSection = false;
+        // all pages have to fit above the monitoring switch, also in the smallest window
+        const auto pageCount = static_cast<float>(std::count_if(m_pages.begin(), m_pages.end(), [this](const auto& page) { return pageVisible(*page); }));
+        const float step = std::min(40.0F, (m_height - 150.0F - y - 58.0F) / std::max(1.0F, pageCount));
         r.drawText("MONITORING", 26.0F, y, t.textFaint, 11.0F);
         y += 22.0F;
         for (std::size_t i = 0; i < m_pages.size(); ++i)
@@ -196,7 +199,7 @@ namespace computer_center
                 r.drawText("COMPUTER", 26.0F, y, t.textFaint, 11.0F);
                 y += 22.0F;
             }
-            const Rect item{12.0F, y, w, 36.0F};
+            const Rect item{12.0F, y, w, step - 4.0F};
             const bool active = i == m_current;
             const bool hover = m_ctx->hovered(item);
             if (active)
@@ -228,7 +231,7 @@ namespace computer_center
                 }
             }
             m_ctx->addHit(item, [this, id](const ui::MouseClick&) { selectPage(id); });
-            y += 40.0F;
+            y += step;
         }
 
         const Rect card{12.0F, m_height - 142.0F, w, 88.0F};
@@ -270,7 +273,6 @@ namespace computer_center
             ui::segmented(*m_ctx, box, labels, active, [this](int index)
             {
                 m_config.historyMinutes = kRanges[static_cast<std::size_t>(index)].minutes;
-                saveConfig();
             });
             right = box.x - 8.0F;
         }

@@ -95,6 +95,18 @@ namespace computer_center
             {
                 history.push(key + ".utilization", gpu.utilizationPercent.value_or(0.0));
             }
+            if (gpu.memoryUsedMb.has_value() && gpu.memoryTotalMb.value_or(0.0) > 0.0)
+            {
+                history.push(key + ".memory", *gpu.memoryUsedMb / *gpu.memoryTotalMb * 100.0);
+            }
+            if (gpu.temperatureC.has_value())
+            {
+                history.push(key + ".temperature", *gpu.temperatureC);
+            }
+            if (gpu.powerW.has_value())
+            {
+                history.push(key + ".power", *gpu.powerW);
+            }
         }
         // rates need two samples
         if (freshNetwork && snapshot.network->elapsedSeconds > 0.0)
@@ -107,6 +119,12 @@ namespace computer_center
                 {
                     rx += interface.rxRate;
                     tx += interface.txRate;
+                }
+                // containers create an interface with a new random name at every start, do not collect those
+                if (!interface.loopback && !interface.name.starts_with("veth"))
+                {
+                    history.push("network." + interface.name + ".rx", interface.rxRate);
+                    history.push("network." + interface.name + ".tx", interface.txRate);
                 }
             }
             history.push("network.rx", rx);

@@ -28,8 +28,10 @@ namespace computer_center
             Monitoring = 2,
             Autostart = 3,
             Separator = 4,
-            Exit = 5
+            Exit = 5,
+            ReadingsSeparator = 6
         };
+        constexpr int kFirstReading = 100;
 
         void appendString(DBusMessageIter& iter, const std::string& value, int type = DBUS_TYPE_STRING)
         {
@@ -173,6 +175,7 @@ namespace computer_center
 <method name="GetGroupProperties"><arg name="ids" type="ai" direction="in"/><arg name="propertyNames" type="as" direction="in"/><arg name="properties" type="a(ia{sv})" direction="out"/></method>
 <method name="Event"><arg name="id" type="i" direction="in"/><arg name="eventId" type="s" direction="in"/><arg name="data" type="v" direction="in"/><arg name="timestamp" type="u" direction="in"/></method>
 <method name="AboutToShow"><arg name="id" type="i" direction="in"/><arg name="needUpdate" type="b" direction="out"/></method>
+<signal name="ItemsPropertiesUpdated"><arg name="updatedProps" type="a(ia{sv})"/><arg name="removedProps" type="a(ias)"/></signal>
 <signal name="LayoutUpdated"><arg name="revision" type="u"/><arg name="parent" type="i"/></signal></interface></node>)xml";
     }
 
@@ -259,6 +262,7 @@ namespace computer_center
                 handle(message);
                 dbus_message_unref(message);
             }
+            updateReadings();
             emitSignals();
         }
         m_registered = false;
@@ -331,6 +335,7 @@ namespace computer_center
         }
         else if (is(kMenuInterface, "AboutToShow"))
         {
+            m_menuUsed = std::chrono::steady_clock::now();
             DBusMessage* reply = dbus_message_new_method_return(message);
             const dbus_bool_t update = TRUE;
             dbus_message_append_args(reply, DBUS_TYPE_BOOLEAN, &update, DBUS_TYPE_INVALID);
@@ -465,27 +470,86 @@ namespace computer_center
                 }
                 else
                 {
-                    appendEntry(dict, "label", [&label](DBusMessageIter& entry) { appendVariantString(entry, label); });
+                    std::string text;
+                    for (const char c : label)
+                    {
+                        text += c == '_' ? "__" : std::string(1, c); // a single one marks a keyboard shortcut
+                    }
+                    appendEntry(dict, "label", [&text](DBusMessageIter& entry) { appendVariantString(entry, text); });
                     appendEntry(dict, "enabled", [](DBusMessageIter& entry) { appendVariantBool(entry, true); });
                 }
                 appendEntry(dict, "visible", [](DBusMessageIter& entry) { appendVariantBool(entry, true); });
             });
         }
 
-        std::vector<std::pair<MenuId, std::string>> menuItems(const Tray::Callbacks& callbacks)
+        std::vector<std::pair<int, std::string>> menuItems(const Tray::Callbacks& callbacks, const std::vector<std::string>& readings)
         {
-            return {
-                {MenuId::Window, callbacks.isWindowVisible() ? "Hide window" : "Open Computer Center"},
-                {MenuId::Monitoring, callbacks.isMonitoring() ? "Pause monitoring" : "Resume monitoring"},
-                {MenuId::Autostart, callbacks.isAutostart() ? "Disable start with system" : "Enable start with system"},
-                {MenuId::Separator, ""},
-                {MenuId::Exit, "Quit"},
-            };
+            std::vector<std::pair<int, std::string>> items;
+            for (std::size_t i = 0; i < readings.size(); ++i)
+            {
+                items.emplace_back(kFirstReading + static_cast<int>(i), readings[i]);
+            }
+            const auto add = [&items](MenuId id, const char* label) { items.emplace_back(static_cast<int>(id), label); };
+            if (!readings.empty())
+            {
+                add(MenuId::ReadingsSeparator, "");
+            }
+            add(MenuId::Window, callbacks.isWindowVisible() ? "Hide window" : "Open Computer Center");
+            add(MenuId::Monitoring, callbacks.isMonitoring() ? "Pause monitoring" : "Resume monitoring");
+            add(MenuId::Autostart, callbacks.isAutostart() ? "Disable start with system" : "Enable start with system");
+            add(MenuId::Separator, "");
+            add(MenuId::Exit, "Quit");
+            return items;
         }
+    }
+
+    // keeps the values of an open menu current; nothing is sent while nobody looks at it
+    void Tray::updateReadings()
+    {
+        const auto now = std::chrono::steady_clock::now();
+        if (now - m_menuUsed > std::chrono::minutes(1) || now - m_readingsChecked < std::chrono::seconds(1))
+        {
+            return;
+        }
+        m_readingsChecked = now;
+        auto readings = m_callbacks.readings();
+        if (readings.size() != m_shownReadings.size())
+        {
+            m_menuChanged = true; // the panel asks for the whole menu
+            return;
+        }
+        if (readings == m_shownReadings)
+        {
+            return;
+        }
+        DBusMessage* signal = dbus_message_new_signal(kMenuPath, kMenuInterface, "ItemsPropertiesUpdated");
+        DBusMessageIter args;
+        dbus_message_iter_init_append(signal, &args);
+        appendContainer(args, DBUS_TYPE_ARRAY, "(ia{sv})", [this, &readings](DBusMessageIter& list)
+        {
+            for (std::size_t i = 0; i < readings.size(); ++i)
+            {
+                if (readings[i] == m_shownReadings[i])
+                {
+                    continue;
+                }
+                appendContainer(list, DBUS_TYPE_STRUCT, nullptr, [i, &readings](DBusMessageIter& item)
+                {
+                    const dbus_int32_t id = kFirstReading + static_cast<dbus_int32_t>(i);
+                    dbus_message_iter_append_basic(&item, DBUS_TYPE_INT32, &id);
+                    appendMenuProperties(item, readings[i]);
+                });
+            }
+        });
+        appendContainer(args, DBUS_TYPE_ARRAY, "(ias)", [](DBusMessageIter&) {});
+        send(m_connection, signal);
+        m_shownReadings = std::move(readings);
     }
 
     void Tray::replyMenuLayout(DBusMessage* message)
     {
+        m_menuUsed = std::chrono::steady_clock::now();
+        m_shownReadings = m_callbacks.readings();
         DBusMessage* reply = dbus_message_new_method_return(message);
         DBusMessageIter args;
         dbus_message_iter_init_append(reply, &args);
@@ -501,13 +565,13 @@ namespace computer_center
             });
             appendContainer(root, DBUS_TYPE_ARRAY, "v", [this](DBusMessageIter& children)
             {
-                for (const auto& [id, label] : menuItems(m_callbacks))
+                for (const auto& [id, label] : menuItems(m_callbacks, m_shownReadings))
                 {
                     appendContainer(children, DBUS_TYPE_VARIANT, "(ia{sv}av)", [&id, &label](DBusMessageIter& variant)
                     {
                         appendContainer(variant, DBUS_TYPE_STRUCT, nullptr, [&id, &label](DBusMessageIter& item)
                         {
-                            const dbus_int32_t raw = static_cast<dbus_int32_t>(id);
+                            const dbus_int32_t raw = id;
                             dbus_message_iter_append_basic(&item, DBUS_TYPE_INT32, &raw);
                             appendMenuProperties(item, label);
                             appendContainer(item, DBUS_TYPE_ARRAY, "v", [](DBusMessageIter&) {});
@@ -539,15 +603,15 @@ namespace computer_center
         dbus_message_iter_init_append(reply, &args);
         appendContainer(args, DBUS_TYPE_ARRAY, "(ia{sv})", [this, &requested](DBusMessageIter& list)
         {
-            for (const auto& [id, label] : menuItems(m_callbacks))
+            for (const auto& [id, label] : menuItems(m_callbacks, m_shownReadings))
             {
-                if (!requested.empty() && std::find(requested.begin(), requested.end(), static_cast<int>(id)) == requested.end())
+                if (!requested.empty() && std::find(requested.begin(), requested.end(), id) == requested.end())
                 {
                     continue;
                 }
                 appendContainer(list, DBUS_TYPE_STRUCT, nullptr, [&id, &label](DBusMessageIter& item)
                 {
-                    const dbus_int32_t raw = static_cast<dbus_int32_t>(id);
+                    const dbus_int32_t raw = id;
                     dbus_message_iter_append_basic(&item, DBUS_TYPE_INT32, &raw);
                     appendMenuProperties(item, label);
                 });
@@ -558,6 +622,11 @@ namespace computer_center
 
     void Tray::onMenuClicked(int id) const
     {
+        if (id >= kFirstReading)
+        {
+            m_callbacks.onShowReadings();
+            return;
+        }
         switch (static_cast<MenuId>(id))
         {
             case MenuId::Window: m_callbacks.onToggleWindow(); break;

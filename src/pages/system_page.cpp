@@ -1,42 +1,20 @@
 #include "pages/card_flow.hpp"
 #include "pages/page.hpp"
 #include "pages/services.hpp"
-#include "ui/font.hpp"
 #include "utils/format.hpp"
 #include <algorithm>
 #include <ctime>
+#include <iterator>
+#include <sstream>
 
 namespace computer_center::pages
 {
     namespace
     {
-        // breaks a long line at spaces
-        std::vector<std::string> wrap(const ui::Renderer& r, const std::string& text, float width, float size)
+        std::vector<std::string> words(const std::string& text)
         {
-            std::vector<std::string> lines;
-            std::string line;
-            std::size_t start = 0;
-            while (start < text.size())
-            {
-                const std::size_t space = std::min(text.find(' ', start), text.size());
-                const std::string word = text.substr(start, space - start);
-                start = space + 1;
-                const std::string longer = line.empty() ? word : line + " " + word;
-                if (!line.empty() && r.textWidth(longer, size) > width)
-                {
-                    lines.push_back(line);
-                    line = word;
-                }
-                else
-                {
-                    line = longer;
-                }
-            }
-            if (!line.empty())
-            {
-                lines.push_back(line);
-            }
-            return lines;
+            std::istringstream stream(text);
+            return {std::istream_iterator<std::string>(stream), std::istream_iterator<std::string>()};
         }
 
         class SystemPage final : public Page
@@ -68,7 +46,7 @@ namespace computer_center::pages
                         ui::drawMessage(ctx.r, rect, "Reading system information\xE2\x80\xA6", {}, t);
                         return;
                     }
-                    const auto row = [&t](std::string key, const std::string& value) -> ui::KeyValue { return {std::move(key), value.empty() ? "N/A" : value, value.empty() ? t.textFaint : t.text}; };
+                    const auto fact = [&t](std::string label, const std::string& value, bool wide = false) -> Fact { return {std::move(label), value.empty() ? "N/A" : value, value.empty() ? t.textFaint : t.text, wide}; };
                     std::string boot;
                     if (os->bootTime > 0)
                     {
@@ -81,25 +59,38 @@ namespace computer_center::pages
                         }
                     }
                     const std::string secureBoot = os->secureBoot.has_value() ? (*os->secureBoot ? "On" : "Off") : "";
-                    std::vector<FlowCard> cards = {
-                        {"Operating system", {row("Distribution", os->distro), row("Host name", os->hostname), row("Architecture", os->architecture), row("Service manager", os->init),
-                            row("Installed packages", os->packages), row("Language", os->locale), row("Time zone", os->timezone)}},
-                        {"Start", {row("Uptime", utils::formatUptime(m_services.state.system.latest()->uptimeSeconds)), row("Started", boot), row("Firmware", os->firmware), row("Secure Boot", secureBoot)}},
-                        {"Session", {row("Desktop", os->desktop), row("Display server", os->session), row("Shell", os->shell)}},
-                        {"Kernel", {row("Version", os->kernel), row("Build", os->kernelBuild), row("Loaded modules", os->modules > 0 ? std::to_string(os->modules) : "")}},
-                    };
-                    const auto lines = wrap(ctx.r, os->kernelParameters.empty() ? "N/A" : os->kernelParameters, rect.w - 60.0F, 12.0F);
-                    FlowCard parameters{"Kernel parameters", {}, true, static_cast<float>(lines.size()) * 20.0F + 8.0F};
-                    parameters.draw = [lines](ui::UiContext& context, const ui::Rect& area)
+                    const auto makeCard = [](ui::Icon icon, const ui::Color& color, std::string subtitle, const std::string& title)
                     {
-                        float y = area.y + 2.0F;
-                        for (const auto& line : lines)
-                        {
-                            context.r.drawText(ui::fitText(context.r, line, area.w, 12.0F), area.x, y, context.theme.textDim, 12.0F);
-                            y += 20.0F;
-                        }
+                        FlowCard card;
+                        card.icon = icon;
+                        card.color = color;
+                        card.title = title.empty() ? "N/A" : title;
+                        card.subtitle = std::move(subtitle);
+                        return card;
                     };
-                    cards.push_back(std::move(parameters));
+                    const std::string session = os->desktop + (os->session.empty() ? "" : (os->desktop.empty() ? "" : " on ") + os->session);
+
+                    FlowCard overview = makeCard(ui::Icon::System, t.accent, os->hostname + (session.empty() ? "" : "  \xE2\x80\xA2  " + session), os->distro);
+                    overview.hero = true;
+                    overview.wide = true;
+                    overview.tiles = {fact("Uptime", utils::formatUptime(m_services.state.system.latest()->uptimeSeconds)), fact("Installed packages", os->packages), fact("Architecture", os->architecture), fact("Secure Boot", secureBoot)};
+                    if (os->secureBoot.value_or(false))
+                    {
+                        overview.tiles.back().color = t.good;
+                    }
+
+                    FlowCard kernel = makeCard(ui::Icon::Kernel, t.gpu, "Linux kernel", os->kernel);
+                    kernel.facts = {fact("Build", os->kernelBuild, true), fact("Loaded modules", os->modules > 0 ? std::to_string(os->modules) : ""), fact("Service manager", os->init)};
+                    FlowCard start = makeCard(ui::Icon::Power, t.good, "Last start", boot);
+                    start.facts = {fact("Firmware", os->firmware)};
+                    FlowCard desktop = makeCard(ui::Icon::Desktop, t.accent, "Desktop", os->desktop);
+                    desktop.facts = {fact("Display server", os->session), fact("Shell", os->shell)};
+                    FlowCard region = makeCard(ui::Icon::Globe, t.warn, "Language and time", os->locale);
+                    region.facts = {fact("Time zone", os->timezone), fact("Host name", os->hostname)};
+                    FlowCard parameters = makeCard(ui::Icon::Parameters, t.textDim, "Passed by the boot loader", "Kernel parameters");
+                    parameters.wide = true;
+                    parameters.chips = words(os->kernelParameters);
+                    const std::vector<FlowCard> cards = {overview, kernel, desktop, start, region, parameters};
                     cardFlow(ctx, rect, cards, m_scroll);
                 }
 

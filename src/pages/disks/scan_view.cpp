@@ -100,7 +100,7 @@ namespace computer_center::pages
         ctx.r.drawText("What should be analysed?", x, y, t.text, 15.0F);
         if (result() != nullptr)
         {
-            ui::button(ctx, ui::Rect{x + w - 90.0F, y - 6.0F, 90.0F, 30.0F}, "Back", ui::ButtonKind::Ghost, [this] { m_choosing = false; });
+            ui::button(ctx, ui::Rect{x + w - 130.0F, y - 6.0F, 130.0F, 30.0F}, "Back to results", ui::ButtonKind::Secondary, [this] { m_choosing = false; });
         }
         ctx.r.drawText(ui::fitText(ctx.r, "Files are only counted. Nothing is changed and other mounted disks are left out.", w, 12.0F), x, y + 24.0F, t.textDim, 12.0F);
         y += 54.0F;
@@ -175,13 +175,15 @@ namespace computer_center::pages
 
         const ui::Rect bar{rect.x, rect.y, rect.w, kBar};
         ui::drawPanel(ctx.r, bar, t);
-        ui::button(ctx, ui::Rect{bar.right() - 14.0F - 116.0F, bar.y + 15.0F, 116.0F, 32.0F}, "Other folder", ui::ButtonKind::Secondary, [this] { m_choosing = true; });
-        ui::button(ctx, ui::Rect{bar.right() - 14.0F - 116.0F - 8.0F - 84.0F, bar.y + 15.0F, 84.0F, 32.0F}, "Rescan", ui::ButtonKind::Secondary, [this, root = scan->root] { start(root); });
-        const float textW = bar.w - 36.0F - 232.0F;
+        constexpr float kBack = 104.0F;
+        ui::button(ctx, ui::Rect{bar.x + 14.0F, bar.y + 15.0F, kBack, 32.0F}, "\xE2\x86\x90  All disks", ui::ButtonKind::Secondary, [this] { showPlaces(); });
+        const float textX = bar.x + 14.0F + kBack + 18.0F;
+        ui::button(ctx, ui::Rect{bar.right() - 14.0F - 84.0F, bar.y + 15.0F, 84.0F, 32.0F}, "Rescan", ui::ButtonKind::Secondary, [this, root = scan->root] { start(root); });
+        const float textW = bar.right() - 14.0F - 84.0F - 16.0F - textX;
         const std::string total = utils::formatBytes(scan->totalBytes());
         const float totalW = ctx.r.textWidth(total, 15.0F) + 12.0F;
-        ctx.r.drawText(total, bar.x + 18.0F, bar.y + 11.0F, t.text, 15.0F);
-        ctx.r.drawText(ui::fitPath(ctx.r, scan->root, textW - totalW, 13.0F), bar.x + 18.0F + totalW, bar.y + 13.0F, t.textDim, 13.0F);
+        ctx.r.drawText(total, textX, bar.y + 11.0F, t.text, 15.0F);
+        ctx.r.drawText(ui::fitPath(ctx.r, scan->root, textW - totalW, 13.0F), textX + totalW, bar.y + 13.0F, t.textDim, 13.0F);
 
         ui::TextParts notes;
         if (scan->cancelled)
@@ -205,8 +207,8 @@ namespace computer_center::pages
         {
             notes.pop_back();
         }
-        ui::drawMetaLine(ctx.r, bar.x + 18.0F, bar.y + 48.0F, notes, t.textFaint, 11.0F);
-        if (ctx.hovered(ui::Rect{bar.x, bar.y, textW + 18.0F, bar.h}))
+        ui::drawMetaLine(ctx.r, textX, bar.y + 48.0F, notes, t.textFaint, 11.0F);
+        if (ctx.hovered(ui::Rect{textX, bar.y, textW, bar.h}))
         {
             std::string help = "The sum counts the space of every file below the folder, hard links once.\n"
                 "The file system also stores metadata, deleted files that are still open, and folders without access.";

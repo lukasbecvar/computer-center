@@ -18,13 +18,14 @@ namespace computer_center::pages
             const char* name;
             std::optional<SensorCategory> category; // empty = all
         };
-        constexpr std::array<Category, 6> kCategories = {{
+        constexpr std::array<Category, 7> kCategories = {{
             {"All", std::nullopt},
             {"CPU", SensorCategory::CPU},
             {"GPU", SensorCategory::GPU},
             {"Storage", SensorCategory::Storage},
             {"Board", SensorCategory::Motherboard},
             {"Other", SensorCategory::Other},
+            {"Fans", SensorCategory::Fan},
         }};
 
         const char* tag(SensorCategory category)
@@ -36,6 +37,7 @@ namespace computer_center::pages
                 case SensorCategory::Storage: return "SSD";
                 case SensorCategory::Motherboard: return "MB";
                 case SensorCategory::Other: return "SYS";
+                case SensorCategory::Fan: return "FAN";
             }
             return "SYS";
         }
@@ -43,6 +45,11 @@ namespace computer_center::pages
         std::string degrees(double value)
         {
             return ui::formatValue(value, ui::Unit::Celsius);
+        }
+
+        std::string reading(const Sensor& sensor, double value)
+        {
+            return ui::formatValue(value, sensor.isFan() ? ui::Unit::Rpm : ui::Unit::Celsius);
         }
 
         ui::Color colorOf(SensorStatus status, const ui::Theme& t)
@@ -121,11 +128,6 @@ namespace computer_center::pages
                         if (event.type != SDL_EVENT_KEY_DOWN)
                         {
                             return false;
-                        }
-                        if (event.key.key == SDLK_F2)
-                        {
-                            startRenaming(m_services.sensors.findById(m_selected));
-                            return true;
                         }
                         if (event.key.key == SDLK_UP || event.key.key == SDLK_DOWN)
                         {
@@ -274,7 +276,7 @@ namespace computer_center::pages
                     const ui::Rect viewport{area.x, area.y + 44.0F, area.w, area.h - 44.0F};
                     if (list.empty())
                     {
-                        ui::drawMessage(r, viewport, m_services.sensors.all().empty() ? "No temperature sensors found" : "No sensors in this category", {}, t);
+                        ui::drawMessage(r, viewport, m_services.sensors.all().empty() ? "No sensors found" : "No sensors in this category", {}, t);
                         return;
                     }
                     constexpr float kCard = 72.0F;
@@ -309,17 +311,13 @@ namespace computer_center::pages
                     const bool dimmed = !sensor->visible();
                     r.fillRoundRect(card, t.radius, selected ? t.panelAlt : (ctx.hovered(card) ? ui::mix(t.panel, t.panelAlt, 0.5F) : t.panel));
                     r.strokeRoundRect(card, t.radius, selected ? ui::withAlpha(t.accent, 150) : t.borderSoft, selected ? 1.3F : 1.0F);
-                    ctx.addHit(card, [this, sensor](const ui::MouseClick& event)
+                    ctx.addHit(card, [this, sensor](const ui::MouseClick&)
                     {
                         if (m_renaming != sensor->id())
                         {
                             stopRenaming();
                         }
                         m_selected = sensor->id();
-                        if (event.clicks == 2)
-                        {
-                            startRenaming(sensor);
-                        }
                     });
 
                     const ui::Rect tile{card.x + 14.0F, card.y + 16.0F, 40.0F, 40.0F};
@@ -337,7 +335,7 @@ namespace computer_center::pages
                     }
 
                     const float right = box.x - 16.0F;
-                    const std::string value = sensor->available() ? degrees(sensor->current()) : "--";
+                    const std::string value = sensor->available() ? reading(*sensor, sensor->current()) : "--";
                     const float valueW = r.textWidth(value, 22.0F);
                     r.drawText(value, right - valueW, card.y + 12.0F, dimmed ? t.textDim : t.text, 22.0F);
                     const std::string state = Sensor::statusName(status);
@@ -350,10 +348,10 @@ namespace computer_center::pages
                     r.drawText(ui::fitText(r, sensor->source(), w, 11.0F), x, card.y + 33.0F, t.textDim, 11.0F);
                     if (sensor->hasValue())
                     {
-                        std::string range = "min " + degrees(sensor->minValue()) + "   max " + degrees(sensor->maxValue());
+                        std::string range = "min " + reading(*sensor, sensor->minValue()) + "   max " + reading(*sensor, sensor->maxValue());
                         if (r.textWidth(range, 11.0F) > w)
                         {
-                            range = "max " + degrees(sensor->maxValue()); // the more useful one when space is short
+                            range = "max " + reading(*sensor, sensor->maxValue()); // the more useful one when space is short
                         }
                         r.drawText(ui::fitText(r, range, w, 11.0F), x, card.y + 50.0F, t.textFaint, 11.0F);
                     }
@@ -371,7 +369,7 @@ namespace computer_center::pages
                     }
                     const auto status = sensor->status();
                     r.drawText(ui::fitText(r, sensor->displayName(), rect.w * 0.55F, 13.0F), rect.x + 18.0F, rect.y + 14.0F, t.textDim, 13.0F);
-                    const std::string value = sensor->available() ? degrees(sensor->current()) : "Unavailable";
+                    const std::string value = sensor->available() ? reading(*sensor, sensor->current()) : "Unavailable";
                     r.drawText(value, rect.x + 18.0F, rect.y + 34.0F, t.text, 22.0F);
                     const float pillX = rect.x + 28.0F + r.textWidth(value, 22.0F);
                     const float pillEnd = pillX + ui::drawPill(r, pillX, rect.y + 38.0F, 20.0F, Sensor::statusName(status), colorOf(status, t), ui::withAlpha(colorOf(status, t), 26), 11.0F, true);
@@ -389,19 +387,27 @@ namespace computer_center::pages
                             sum += sample.value;
                         }
                         char text[96];
-                        std::snprintf(text, sizeof(text), "min %.1f\xC2\xB0   avg %.1f\xC2\xB0   max %.1f\xC2\xB0", low, sum / static_cast<double>(samples.size()), high);
+                        const double average = sum / static_cast<double>(samples.size());
+                        if (sensor->isFan())
+                        {
+                            std::snprintf(text, sizeof(text), "min %.0f   avg %.0f   max %.0f", low, average, high);
+                        }
+                        else
+                        {
+                            std::snprintf(text, sizeof(text), "min %.1f\xC2\xB0   avg %.1f\xC2\xB0   max %.1f\xC2\xB0", low, average, high);
+                        }
                         if (rect.right() - 18.0F - r.textWidth(text, 11.0F) > pillEnd + 10.0F)
                         {
                             ui::drawTextRight(r, rect.right() - 18.0F, rect.y + 43.0F, text, t.textFaint, 11.0F);
                         }
                     }
                     ui::ChartOptions options;
-                    options.unit = ui::Unit::Celsius;
+                    options.unit = sensor->isFan() ? ui::Unit::Rpm : ui::Unit::Celsius;
                     options.windowSec = m_services.windowSeconds();
-                    options.minSpan = 6.0;
+                    options.minSpan = sensor->isFan() ? 1000.0 : 6.0;
                     options.warn = sensor->warningThreshold().value_or(0.0);
                     options.crit = sensor->criticalThreshold().value_or(0.0);
-                    ui::drawTimeSeriesChart(ctx, ui::Rect{rect.x + 10.0F, rect.y + 72.0F, rect.w - 24.0F, rect.h - 82.0F}, {{"Temperature", t.accent, samples}}, options);
+                    ui::drawTimeSeriesChart(ctx, ui::Rect{rect.x + 10.0F, rect.y + 72.0F, rect.w - 24.0F, rect.h - 82.0F}, {{sensor->isFan() ? "Speed" : "Temperature", t.accent, samples}}, options);
                 }
 
                 void renderInfo(ui::UiContext& ctx, const ui::Rect& rect, const SensorPtr& sensor)
@@ -438,15 +444,24 @@ namespace computer_center::pages
                     }
 
                     const ui::Rect body{rect.x + 18.0F, y, rect.w - 28.0F, rect.bottom() - y - 8.0F};
-                    const std::vector<ui::KeyValue> rows = {
-                        {"Current", sensor->available() ? degrees(sensor->current()) : "Unavailable", colorOf(sensor->status(), t)},
-                        {"Minimum / maximum", sensor->hasValue() ? degrees(sensor->minValue()) + " / " + degrees(sensor->maxValue()) : "--", t.text},
+                    std::vector<ui::KeyValue> rows = {
+                        {"Current", sensor->available() ? reading(*sensor, sensor->current()) : "Unavailable", colorOf(sensor->status(), t)},
+                        {"Minimum / maximum", sensor->hasValue() ? reading(*sensor, sensor->minValue()) + " / " + reading(*sensor, sensor->maxValue()) : "--", t.text},
                         {"Critical at", sensor->criticalThreshold().has_value() ? degrees(*sensor->criticalThreshold()) : "N/A", t.text},
                         {"Category", Sensor::categoryName(sensor->category()), t.textDim},
                         {"Default name", sensor->name(), t.textDim},
                         {"Source", sensor->source(), t.textDim},
                         {"Sensor ID", sensor->id(), t.textDim},
                     };
+                    if (sensor->isFan())
+                    {
+                        // no limits and no alarm for a speed
+                        std::erase_if(rows, [](const ui::KeyValue& item) { return item.key == "Critical at"; });
+                        const float fanWidth = ctx.beginScroll(body, static_cast<float>(rows.size()) * ui::kKeyValueRowHeight, m_infoScroll) - (m_infoScroll.max > 0.5F ? 0.0F : 10.0F);
+                        ui::drawKeyValueRows(ctx, ui::Rect{body.x, body.y - m_infoScroll.offset, fanWidth, 0.0F}, rows);
+                        ctx.endScroll();
+                        return;
+                    }
                     constexpr float kControl = 34.0F;
                     const float content = 2.0F * kControl + static_cast<float>(rows.size()) * ui::kKeyValueRowHeight;
                     const float width = ctx.beginScroll(body, content, m_infoScroll) - (m_infoScroll.max > 0.5F ? 0.0F : 10.0F);

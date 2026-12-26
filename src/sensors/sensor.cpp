@@ -208,6 +208,7 @@ namespace computer_center
             case SensorCategory::Storage: return "Storage";
             case SensorCategory::Motherboard: return "Motherboard";
             case SensorCategory::Other: return "Other";
+            case SensorCategory::Fan: return "Fan";
         }
         return "Other";
     }

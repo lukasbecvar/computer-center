@@ -14,7 +14,8 @@ namespace computer_center
         GPU,
         Storage,
         Motherboard,
-        Other
+        Other,
+        Fan // the only category measured in RPM, without limits and alarms
     };
 
     enum class SensorStatus
@@ -51,6 +52,7 @@ namespace computer_center
             void setName(std::string n); // default name, e.g. after a rediscovery
             const std::string& source() const { return m_source; }
             SensorCategory category() const { return m_category; }
+            bool isFan() const { return m_category == SensorCategory::Fan; }
             void setDisplayName(std::string n);
             std::string displayName() const;
             void update(double value, bool valid);
