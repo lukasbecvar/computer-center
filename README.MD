@@ -15,14 +15,6 @@ A native Linux desktop application that shows what is going on inside the comput
 | Hardware | Processor, board, BIOS, graphics cards, memory modules, batteries, PCI and USB devices |
 | System | Distribution, kernel, session, Secure Boot; *Copy report* prepares a summary for a bug report |
 
-## Good to know
-- **It only reads.** Nothing is deleted, no process is stopped, no setting is changed.
-- **It runs without root.** Only SMART data and memory module details need a password. A separate small program reads them through polkit; it accepts nothing but the name of a physical disk.
-- **History lives in memory** and is gone when the application quits. Nothing is sent anywhere.
-- **Missing values show N/A.** A sleeping disk or graphics card is not woken up.
-- The space analysis counts allocated blocks like `du -x`: symbolic links and other mounted disks are left out, hard links count once. The number differs from the usage of the whole file system, most of all on btrfs, where compression, shared copies and snapshots play a role.
-Recommended packages: `smartmontools` (SMART), `dmidecode` (memory modules), `polkit`, `hwdata` (device names). The application tells you when one is missing.
-
 ## Build
 ```bash
 ./build.sh              # uses Docker when the SDL3 or D-Bus headers are missing
@@ -38,26 +30,6 @@ Without Docker you need a C++20 compiler, CMake, Ninja, pkg-config, SDL3, libdbu
 ```bash
 ./package.sh --docker           # DEB and RPM in dist/
 ./package.sh --docker -p DEB
-```
-
-## Keys
-`Ctrl+1` to `Ctrl+9` pages, `Ctrl+Tab` disk tabs, `Ctrl+F` filter processes, `F5` read again, `F11` maximize, `Ctrl+,` settings, `Ctrl+W` close, `Ctrl+Q` quit.
-
-## Files
-- `~/.config/computer-center/config.toml` settings, sensor names and limits
-- `~/.local/share/computer-center/logs/` logs
-
-## Source
-```text
-src/app         window, navigation, settings, sampling, configuration
-src/pages       one module per page, independent of the others
-src/ui          renderer, font, charts, tables, treemap
-src/collectors  CPU, memory, network, disk, process and GPU metrics
-src/sensors     temperature sensors and alarms
-src/storage     disk list, space analysis, SMART parser
-src/sysinfo     hardware and system facts
-src/platform    D-Bus, tray, autostart, processes
-helper          the program that runs as root
 ```
 
 ## License
