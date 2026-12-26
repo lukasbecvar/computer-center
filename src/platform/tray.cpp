@@ -29,7 +29,8 @@ namespace computer_center
             Autostart = 3,
             Separator = 4,
             Exit = 5,
-            ReadingsSeparator = 6
+            ReadingsSeparator = 6,
+            Logging = 7
         };
         constexpr int kFirstReading = 100;
 
@@ -496,6 +497,7 @@ namespace computer_center
             }
             add(MenuId::Window, callbacks.isWindowVisible() ? "Hide window" : "Open Computer Center");
             add(MenuId::Monitoring, callbacks.isMonitoring() ? "Pause monitoring" : "Resume monitoring");
+            add(MenuId::Logging, callbacks.isLogging() ? "Stop logging" : "Start logging");
             add(MenuId::Autostart, callbacks.isAutostart() ? "Disable start with system" : "Enable start with system");
             add(MenuId::Separator, "");
             add(MenuId::Exit, "Quit");
@@ -631,6 +633,7 @@ namespace computer_center
         {
             case MenuId::Window: m_callbacks.onToggleWindow(); break;
             case MenuId::Monitoring: m_callbacks.onToggleMonitoring(); break;
+            case MenuId::Logging: m_callbacks.onToggleLogging(); break;
             case MenuId::Autostart: m_callbacks.onToggleAutostart(); break;
             case MenuId::Exit: m_callbacks.onExit(); break;
             default: break;

@@ -54,7 +54,7 @@ set(CC_HELPER_INSTALL_DIR "${CMAKE_INSTALL_FULL_LIBEXECDIR}/computer-center")
 set(CC_HELPER_PATH "${CC_HELPER_INSTALL_DIR}/computer-center-helper")
 
 file(GLOB_RECURSE CC_CORE_SOURCES CONFIGURE_DEPENDS
-	src/collectors/*.cpp src/models/*.cpp src/platform/*.cpp src/sensors/*.cpp
+	src/collectors/*.cpp src/models/*.cpp src/platform/*.cpp src/recording/*.cpp src/sensors/*.cpp
 	src/storage/*.cpp src/sysinfo/*.cpp src/utils/*.cpp
 )
 add_library(cc_core STATIC ${CC_CORE_SOURCES} src/app/cli.cpp src/app/config.cpp src/app/history_store.cpp src/app/sampler.cpp src/app/state.cpp)

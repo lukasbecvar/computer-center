@@ -139,6 +139,14 @@ namespace computer_center
             {
                 readBool(value, config.enableNotifications);
             }
+            else if (key == "logging_enabled")
+            {
+                readBool(value, config.loggingEnabled);
+            }
+            else if (key == "logging_interval_seconds")
+            {
+                readInt(value, config.loggingIntervalSeconds, 1, 3600);
+            }
             else if (key == "log_level")
             {
                 config.logLevel = unquote(value);
@@ -282,6 +290,8 @@ namespace computer_center
             pages += (pages.empty() ? "" : ",") + page;
         }
         out << "hidden_pages = " << quote(pages) << "\n"
+            << "logging_enabled = " << boolText(config.loggingEnabled) << "\n"
+            << "logging_interval_seconds = " << config.loggingIntervalSeconds << "\n"
             << "log_level = " << quote(config.logLevel) << "\n"
             << "log_max_bytes = " << config.logMaxBytes << "\n"
             << "log_max_files = " << config.logMaxFiles << "\n";

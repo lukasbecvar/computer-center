@@ -230,6 +230,10 @@ namespace computer_center
                     ui::drawPill(r, item.right() - 10.0F - ui::pillWidth(r, count, 18.0F), y + 9.0F, 18.0F, count, color, ui::withAlpha(color, 40));
                 }
             }
+            if (id == "logging" && m_recorder.status().recording)
+            {
+                r.fillCircle(item.right() - 18.0F, item.y + item.h / 2.0F, 4.0F, m_monitoring ? t.crit : t.warn);
+            }
             m_ctx->addHit(item, [this, id](const ui::MouseClick&) { selectPage(id); });
             y += step;
         }
@@ -308,7 +312,7 @@ namespace computer_center
         }
         else if (text.empty())
         {
-            text = m_monitoring ? "Data stay on this computer and are forgotten on exit" : "Monitoring is paused";
+            text = !m_monitoring ? "Monitoring is paused" : (m_recorder.status().recording ? "Logging to a file on this computer" : "Data stay on this computer and are forgotten on exit");
             color = t.textFaint;
         }
         r.drawText(ui::fitText(r, text, rect.w - r.textWidth(timing, 11.0F) - 56.0F, 11.0F), rect.x + kPadding, y, color, 11.0F);

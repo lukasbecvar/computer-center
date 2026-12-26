@@ -67,7 +67,7 @@ namespace computer_center
         }
     }
 
-    App::App(): m_notifications(&m_dbus), m_alarms(&m_notifications), m_monitor(m_sensors, m_state.history, m_alarms, [this] { wake(); }), m_sampler(m_state, [this] { wake(); })
+    App::App(): m_notifications(&m_dbus), m_alarms(&m_notifications), m_monitor(m_sensors, m_state.history, m_alarms, [this] { wake(); }), m_sampler(m_state, [this] { wake(); }), m_recorder(m_state.system, m_sensors, [this] { wake(); })
     {
     }
 
@@ -76,6 +76,7 @@ namespace computer_center
         *m_quitting = true;
         m_instance.reset();
         m_tray.stop();
+        m_recorder.stop();
         m_sampler.stop();
         m_monitor.stop();
         m_pages.clear();
@@ -160,10 +161,12 @@ namespace computer_center
 
         m_facts = std::make_unique<pages::Facts>(m_worker, [this] { wake(); });
         m_services = std::make_unique<pages::Services>(pages::Services{
-            m_state, m_config, m_sensors, m_monitor, m_alarms, m_dbus, m_worker, m_privileged, m_quitting, *m_facts,
+            m_state, m_config, m_sensors, m_monitor, m_alarms, m_recorder, m_dbus, m_worker, m_privileged, m_quitting, *m_facts,
             [this](const std::string& page) { selectPage(page); },
             [this](const std::string& message) { setMessage(message); },
             [this] { saveConfig(); },
+            [this](bool enabled) { setLogging(enabled); },
+            [this] { return m_monitoring.load(); },
             [this] { wake(); }
         });
         m_pages.push_back(pages::makeDashboardPage(*m_services));
@@ -173,10 +176,12 @@ namespace computer_center
         m_pages.push_back(pages::makeDisksPage(*m_services));
         m_pages.push_back(pages::makeNetworkPage(*m_services));
         m_pages.push_back(pages::makeTemperaturesPage(*m_services));
+        m_pages.push_back(pages::makeLoggingPage(*m_services));
         m_pages.push_back(pages::makeHardwarePage(*m_services));
         m_pages.push_back(pages::makeSystemPage(*m_services));
         m_facts->refreshOs();
         m_facts->refreshHardware();
+        m_recorder.start(utils::xdgDataDir() + "/recordings");
         applyConfig();
         m_monitor.start();
         m_sampler.start();
@@ -412,6 +417,10 @@ namespace computer_center
         {
             switchToVisiblePage(static_cast<int>(key - SDLK_1));
         }
+        else if (ctrl && key == SDLK_0)
+        {
+            switchToVisiblePage(9);
+        }
         else if (ctrl && key == SDLK_COMMA)
         {
             m_settingsOpen = true;
@@ -455,6 +464,9 @@ namespace computer_center
                 m_config.startWithSystem = !m_config.startWithSystem;
                 configChanged();
                 break;
+            case Request::ToggleLogging:
+                setLogging(!m_recorder.status().recording);
+                break;
             case Request::ShowTemperatures:
                 if (!m_config.hiddenPages.contains("temperatures"))
                 {
@@ -485,6 +497,7 @@ namespace computer_center
         m_alarms.setCooldownSeconds(m_config.alarmCooldownSeconds);
         m_alarms.setEnabled(m_config.enableNotifications && !m_screenshotMode);
         m_notifications.setEnabled(m_config.enableNotifications && !m_screenshotMode);
+        m_recorder.configure(m_config.loggingEnabled && !m_screenshotMode, m_config.loggingIntervalSeconds, !m_monitoring);
         applySampling();
         m_dirty = true;
     }
@@ -537,6 +550,7 @@ namespace computer_center
         callbacks.onToggleWindow = [this] { post(Request::ToggleWindow); };
         callbacks.onToggleMonitoring = [this] { post(Request::ToggleMonitoring); };
         callbacks.onToggleAutostart = [this] { post(Request::ToggleAutostart); };
+        callbacks.onToggleLogging = [this] { post(Request::ToggleLogging); };
         callbacks.onExit = [this] { post(Request::Quit); };
         callbacks.onShowReadings = [this] { post(Request::ShowTemperatures); };
         callbacks.readings = [this]
@@ -553,6 +567,7 @@ namespace computer_center
         };
         callbacks.isWindowVisible = [this] { return m_windowShown.load(); };
         callbacks.isMonitoring = [this] { return m_monitoring.load(); };
+        callbacks.isLogging = [this] { return m_recorder.status().recording; };
         callbacks.isAutostart = [this] { return m_autostart.load(); };
         m_tray.start(std::move(callbacks));
     }
@@ -623,6 +638,19 @@ namespace computer_center
         applyConfig();
         m_tray.refreshMenu();
         setMessage(enabled ? "Monitoring resumed" : "Monitoring paused");
+    }
+
+    void App::setLogging(bool enabled)
+    {
+        const bool changed = enabled != m_recorder.status().recording;
+        m_config.loggingEnabled = enabled;
+        applyConfig();
+        saveConfig();
+        m_tray.refreshMenu();
+        if (changed)
+        {
+            setMessage(enabled ? "Logging started" : "Logging stopped, the file is on the page Logging");
+        }
     }
 
     void App::selectPage(const std::string& id)

@@ -52,6 +52,7 @@ namespace computer_center::pages
     [[nodiscard]] std::unique_ptr<Page> makeNetworkPage(Services& services);
     [[nodiscard]] std::unique_ptr<Page> makeDisksPage(Services& services);
     [[nodiscard]] std::unique_ptr<Page> makeTemperaturesPage(Services& services);
+    [[nodiscard]] std::unique_ptr<Page> makeLoggingPage(Services& services);
     [[nodiscard]] std::unique_ptr<Page> makeHardwarePage(Services& services);
     [[nodiscard]] std::unique_ptr<Page> makeSystemPage(Services& services);
 }

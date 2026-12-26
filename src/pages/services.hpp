@@ -5,6 +5,7 @@
 #include "platform/async_value.hpp"
 #include "platform/dbus_client.hpp"
 #include "platform/worker.hpp"
+#include "recording/recorder.hpp"
 #include "sensors/alarm_manager.hpp"
 #include "sensors/sensor_manager.hpp"
 #include "sensors/sensor_monitor.hpp"
@@ -69,6 +70,7 @@ namespace computer_center::pages
         SensorManager& sensors;
         SensorMonitor& monitor;
         AlarmManager& alarms;
+        Recorder& recorder;
         DBusClient& dbus;
         Worker& worker; // short background work
         Worker& privileged; // waits for password dialogs, so it must not block the other one
@@ -77,6 +79,8 @@ namespace computer_center::pages
         std::function<void(const std::string& page)> navigate;
         std::function<void(const std::string& message)> message; // status bar
         std::function<void()> saveConfig;
+        std::function<void(bool enabled)> setLogging; // also applies a changed interval
+        std::function<bool()> isMonitoring;
         std::function<void()> wake; // redraw; callable from any thread
 
         [[nodiscard]] int windowSeconds() const { return config.historyMinutes * 60; }

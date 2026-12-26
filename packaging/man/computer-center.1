@@ -13,7 +13,7 @@ SMART data and details about memory modules are read by a small separate program
 .SH OPTIONS
 .TP
 .BR \-\-page " " \fINAME\fR
-Open a page: dashboard, cpu, memory, gpu, disks, network, temperatures, hardware or system.
+Open a page: dashboard, cpu, memory, gpu, disks, network, temperatures, logging, hardware or system.
 .TP
 .B \-\-minimized
 Start hidden in the tray. Without a tray the window is shown.
@@ -34,7 +34,7 @@ Show the version.
 Show a short help.
 .SH KEYS
 .TP
-.B Ctrl+1 ... Ctrl+9
+.B Ctrl+1 ... Ctrl+9, Ctrl+0
 Switch pages.
 .TP
 .B Ctrl+Tab
@@ -59,8 +59,11 @@ Close the window, quit.
 .I ~/.config/computer-center/config.toml
 Settings, including names and limits of sensors.
 .TP
+.I ~/.local/share/computer-center/recordings/
+Tables (CSV) created on the Logging page.
+.TP
 .I ~/.local/share/computer-center/logs/
-Log files.
+Messages of the application itself.
 .SH SEE ALSO
 .BR smartctl (8),
 .BR dmidecode (8),

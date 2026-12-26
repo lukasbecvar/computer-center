@@ -12,6 +12,7 @@
 #include "platform/single_instance.hpp"
 #include "platform/tray.hpp"
 #include "platform/worker.hpp"
+#include "recording/recorder.hpp"
 #include "sensors/alarm_manager.hpp"
 #include "sensors/sensor_manager.hpp"
 #include "sensors/sensor_monitor.hpp"
@@ -45,6 +46,7 @@ namespace computer_center
                 ToggleWindow,
                 ToggleMonitoring,
                 ToggleAutostart,
+                ToggleLogging,
                 ShowTemperatures,
                 Quit
             };
@@ -66,6 +68,7 @@ namespace computer_center
             void requestClose();
             void toggleMaximized();
             void setMonitoring(bool enabled);
+            void setLogging(bool enabled);
             void selectPage(const std::string& id);
             void switchToVisiblePage(int index);
             void setMessage(const std::string& message);
@@ -126,6 +129,7 @@ namespace computer_center
             Worker m_privileged;
             SensorMonitor m_monitor;
             Sampler m_sampler;
+            Recorder m_recorder;
             Tray m_tray;
             std::unique_ptr<SingleInstance> m_instance;
     };

@@ -12,6 +12,7 @@ A native Linux desktop application that shows what is going on inside the comput
 | Disks | Disks and partitions with live rates, space analysis (treemap and folder tree), the largest files, file types, SMART |
 | Network | Traffic of all interfaces or a single one, addresses, link speed, totals and errors |
 | Temperatures | All sensors and fan speeds with history, minimum and maximum, own names, limits and alarms |
+| Logging | Saves temperatures, fan speeds, voltages, power and load to a CSV file at a fixed interval, with export |
 | Hardware | Processor, board, BIOS, graphics cards, memory modules, batteries, PCI and USB devices |
 | System | Distribution, kernel, session, Secure Boot; *Copy report* prepares a summary for a bug report |
 

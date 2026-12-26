@@ -40,6 +40,8 @@ TEST(Config, RoundTripWithAwkwardNames)
     config.refreshIntervalMs = 2000;
     config.warningTempC = 82.5;
     config.closeToTray = false;
+    config.loggingEnabled = true;
+    config.loggingIntervalSeconds = 60;
     config.scanPath = "/data/\"odd\" \\ #name";
     config.hiddenPages = {"cpu", "system"};
     SensorConfig sensor;
@@ -53,6 +55,8 @@ TEST(Config, RoundTripWithAwkwardNames)
     EXPECT_EQ(loaded.historyMinutes, 0);
     EXPECT_DOUBLE_EQ(loaded.warningTempC, 82.5);
     EXPECT_FALSE(loaded.closeToTray);
+    EXPECT_TRUE(loaded.loggingEnabled);
+    EXPECT_EQ(loaded.loggingIntervalSeconds, 60);
     EXPECT_EQ(loaded.scanPath, config.scanPath);
     EXPECT_EQ(loaded.hiddenPages, config.hiddenPages);
     ASSERT_EQ(loaded.sensors.size(), 1U);

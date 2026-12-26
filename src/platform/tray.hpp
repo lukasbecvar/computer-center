@@ -23,11 +23,13 @@ namespace computer_center
                 std::function<void()> onToggleWindow;
                 std::function<void()> onToggleMonitoring;
                 std::function<void()> onToggleAutostart;
+                std::function<void()> onToggleLogging;
                 std::function<void()> onExit;
                 std::function<void()> onShowReadings;
                 std::function<bool()> isWindowVisible;
                 std::function<bool()> isMonitoring;
                 std::function<bool()> isAutostart;
+                std::function<bool()> isLogging;
                 std::function<std::vector<std::string>()> readings; // current values, shown on top of the menu
             };
             Tray() = default;

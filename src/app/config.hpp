@@ -16,6 +16,8 @@ namespace computer_center
         bool showTray = true;
         bool closeToTray = true;
         bool enableNotifications = true;
+        bool loggingEnabled = false; // recording of the values, goes on after a restart
+        int loggingIntervalSeconds = 5;
         std::string logLevel = "INFO";
         int logMaxBytes = 1024 * 1024;
         int logMaxFiles = 3;
