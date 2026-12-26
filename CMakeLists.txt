@@ -82,6 +82,7 @@ install(TARGETS computer-center-helper RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEX
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.lukasbecvar.computer-center.policy DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/actions)
 install(FILES packaging/desktop/computer-center.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES packaging/icons/computer-center.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES packaging/icons/computer-center-symbolic.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/symbolic/apps)
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME copyright)
 find_program(GZIP_PROGRAM gzip)
 if(GZIP_PROGRAM)
@@ -125,6 +126,7 @@ set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
 # directories owned by other packages
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
 	/usr/share/icons /usr/share/icons/hicolor /usr/share/icons/hicolor/scalable /usr/share/icons/hicolor/scalable/apps
+	/usr/share/icons/hicolor/symbolic /usr/share/icons/hicolor/symbolic/apps
 	/usr/share/applications /usr/share/doc /usr/share/man /usr/share/man/man1 /usr/share/polkit-1 /usr/share/polkit-1/actions /usr/libexec)
 set(CPACK_GENERATOR "")
 include(CPack)

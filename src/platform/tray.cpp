@@ -78,10 +78,11 @@ namespace computer_center
             return std::hypot(px - ax - t * dx, py - ay - t * dy);
         }
 
-        // the application logo as ARGB32 in network byte order, for desktops without the installed icon
+        // a plain light line like the other tray icons, as ARGB32 in network byte order,
+        // for desktops without the installed icon
         std::vector<unsigned char> renderIcon(int size)
         {
-            constexpr double points[][2] = {{4, 13}, {8, 13}, {10.5, 7}, {13.5, 18}, {16, 11}, {17.5, 13}, {20, 13}};
+            constexpr double points[][2] = {{3, 12.5}, {7, 12.5}, {10, 5}, {14, 19}, {17, 10}, {18.5, 12.5}, {21, 12.5}};
             std::vector<unsigned char> pixels;
             pixels.reserve(static_cast<std::size_t>(size) * static_cast<std::size_t>(size) * 4);
             for (int row = 0; row < size; ++row)
@@ -90,25 +91,16 @@ namespace computer_center
                 {
                     const double x = (column + 0.5) * 24.0 / size;
                     const double y = (row + 0.5) * 24.0 / size;
-                    // rounded square
-                    const double cx = std::max({7.0 - x, x - 17.0, 0.0});
-                    const double cy = std::max({7.0 - y, y - 17.0, 0.0});
-                    const double alpha = std::clamp((7.0 - std::hypot(cx, cy)) * size / 24.0 + 0.5, 0.0, 1.0);
                     double line = 1e9;
                     for (std::size_t i = 0; i + 1 < std::size(points); ++i)
                     {
                         line = std::min(line, distanceToSegment(x, y, points[i][0], points[i][1], points[i + 1][0], points[i + 1][1]));
                     }
-                    const double white = std::clamp((1.0 - line) * size / 24.0 + 0.5, 0.0, 1.0);
-                    const double shade = y / 24.0;
-                    const auto channel = [&](double top, double bottom)
-                    {
-                        return static_cast<unsigned char>(std::lround((top + (bottom - top) * shade) * (1.0 - white) + 255.0 * white));
-                    };
+                    const double alpha = std::clamp((0.9 - line) * size / 24.0 + 0.5, 0.0, 1.0);
                     pixels.push_back(static_cast<unsigned char>(std::lround(alpha * 255.0)));
-                    pixels.push_back(channel(127, 78));
-                    pixels.push_back(channel(170, 120));
-                    pixels.push_back(channel(255, 222));
+                    pixels.push_back(0xE4);
+                    pixels.push_back(0xE7);
+                    pixels.push_back(0xEC);
                 }
             }
             return pixels;
@@ -145,9 +137,9 @@ namespace computer_center
             std::istringstream directories(dataDirs != nullptr && *dataDirs != '\0' ? dataDirs : "/usr/local/share:/usr/share");
             for (std::string directory; std::getline(directories, directory, ':');)
             {
-                if (utils::pathExists(directory + "/icons/hicolor/scalable/apps/computer-center.svg"))
+                if (utils::pathExists(directory + "/icons/hicolor/symbolic/apps/computer-center-symbolic.svg"))
                 {
-                    return "computer-center";
+                    return "computer-center-symbolic"; // the panel recolours it to its theme
                 }
             }
             return {};
@@ -405,7 +397,7 @@ namespace computer_center
         else
         {
             properties = {
-                {"Category", text("Hardware")},
+                {"Category", text("ApplicationStatus")}, // Plasma sorts by it: next to other applications, not system icons
                 {"Id", text("computer-center")},
                 {"Title", text("Computer Center")},
                 {"Status", text("Active")},
