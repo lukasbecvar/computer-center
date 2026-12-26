@@ -192,7 +192,7 @@ namespace computer_center
                 continue;
             }
             const std::string id = page.id();
-            if (!computerSection && (id == "hardware" || id == "system"))
+            if (!computerSection && (id == "hardware" || id == "system" || id == "journal"))
             {
                 computerSection = true;
                 y += 14.0F;

@@ -179,6 +179,7 @@ namespace computer_center
         m_pages.push_back(pages::makeLoggingPage(*m_services));
         m_pages.push_back(pages::makeHardwarePage(*m_services));
         m_pages.push_back(pages::makeSystemPage(*m_services));
+        m_pages.push_back(pages::makeJournalPage(*m_services));
         m_facts->refreshOs();
         m_facts->refreshHardware();
         m_recorder.start(utils::xdgDataDir() + "/recordings");

@@ -15,6 +15,7 @@ A native Linux desktop application that shows what is going on inside the comput
 | Logging | Saves temperatures, fan speeds, voltages, power and load to a CSV file at a fixed interval, with export |
 | Hardware | Processor, board, BIOS, graphics cards, memory modules, batteries, PCI and USB devices |
 | System | Distribution, kernel, session, Secure Boot; *Copy report* prepares a summary for a bug report |
+| System log | Messages of the kernel, services and programs, live, by level, start, source and words; `-word` hides messages |
 
 ## Build
 ```bash

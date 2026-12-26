@@ -5,6 +5,7 @@ add_executable(computer-center-tests
 	test_app.cpp
 	test_collectors.cpp
 	test_history.cpp
+	test_journal.cpp
 	test_links.cpp
 	test_recording.cpp
 	test_sensor.cpp
