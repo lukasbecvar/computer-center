@@ -1,0 +1,53 @@
+name: Run tests
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu
+            image: ubuntu:26.04
+            install: >-
+              apt-get update && apt-get install -y --no-install-recommends
+              build-essential cmake ninja-build pkg-config git ca-certificates
+              libsdl3-dev libdbus-1-dev libgtest-dev nlohmann-json3-dev
+          - name: Fedora
+            image: fedora:latest
+            install: >-
+              dnf install -y
+              gcc-c++ cmake ninja-build pkg-config git ca-certificates
+              SDL3-devel dbus-devel gtest-devel json-devel procps-ng dbus-daemon
+    steps:
+      - name: Install build dependencies
+        run: ${{ matrix.install }}
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCOMPUTER_CENTER_WERROR=ON \
+            -DCOMPUTER_CENTER_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
