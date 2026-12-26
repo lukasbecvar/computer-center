@@ -139,9 +139,9 @@ namespace computer_center
             std::istringstream directories(dataDirs != nullptr && *dataDirs != '\0' ? dataDirs : "/usr/local/share:/usr/share");
             for (std::string directory; std::getline(directories, directory, ':');)
             {
-                if (utils::pathExists(directory + "/icons/hicolor/symbolic/apps/computer-center-symbolic.svg"))
+                if (utils::pathExists(directory + "/icons/hicolor/symbolic/apps/computercenter-symbolic.svg"))
                 {
-                    return "computer-center-symbolic"; // the panel recolours it to its theme
+                    return "computercenter-symbolic"; // the panel recolours it to its theme
                 }
             }
             return {};

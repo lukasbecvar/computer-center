@@ -57,7 +57,7 @@ namespace computer_center
                 quoted += c == '%' ? "%%" : std::string(1, c);
             }
             out << "Exec=\"" << quoted << "\" --minimized\n";
-            out << "Icon=computer-center\n";
+            out << "Icon=computercenter\n";
             out << "Terminal=false\n";
             out << "X-GNOME-Autostart-enabled=true\n";
             out << "Categories=System;Monitor;\n";

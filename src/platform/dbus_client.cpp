@@ -97,7 +97,7 @@ namespace computer_center
         }
         const char* appName = "Computer Center";
         const dbus_uint32_t replaces = 0;
-        const char* icon = "computer-center";
+        const char* icon = "computercenter";
         const char* summary = title.c_str();
         const char* text = body.c_str();
         DBusMessageIter args;
