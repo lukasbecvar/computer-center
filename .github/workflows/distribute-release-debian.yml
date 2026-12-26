@@ -15,8 +15,16 @@ permissions:
 
 jobs:
   package:
-    name: Build Debian package
-    runs-on: ubuntu-24.04
+    name: Build Debian package (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
     container: ubuntu:26.04
     steps:
       - name: Install build dependencies
@@ -64,13 +72,13 @@ jobs:
         run: |
           set -euo pipefail
           ls -la build/packages
-          test -n "$(find build/packages -maxdepth 1 -name '*.deb' -print -quit)"
+          test -n "$(find build/packages -maxdepth 1 -name '*_${{ matrix.arch }}.deb' -print -quit)"
           dpkg-deb --info build/packages/*.deb
           dpkg-deb --contents build/packages/*.deb
       - name: Upload DEB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: computer-center-deb
+          name: computer-center-deb-${{ matrix.arch }}
           path: build/packages/*.deb
           if-no-files-found: error
       - name: Attach package to release

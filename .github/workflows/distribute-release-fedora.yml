@@ -15,8 +15,16 @@ permissions:
 
 jobs:
   package:
-    name: Build Fedora RPM package
-    runs-on: ubuntu-24.04
+    name: Build Fedora RPM package (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
     container: fedora:latest
     steps:
       - name: Install build dependencies
@@ -65,13 +73,13 @@ jobs:
         run: |
           set -euo pipefail
           ls -la build/packages
-          test -n "$(find build/packages -maxdepth 1 -name '*.rpm' -print -quit)"
+          test -n "$(find build/packages -maxdepth 1 -name '*.${{ matrix.arch }}.rpm' -print -quit)"
           rpm -qip build/packages/*.rpm
           rpm -qlp build/packages/*.rpm
       - name: Upload RPM artifact
         uses: actions/upload-artifact@v4
         with:
-          name: computer-center-rpm
+          name: computer-center-rpm-${{ matrix.arch }}
           path: build/packages/*.rpm
           if-no-files-found: error
       - name: Attach package to release

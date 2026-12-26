@@ -1,0 +1,95 @@
+name: Distribute release linux
+
+on:
+  release:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version (e.g. 1.0.0). Defaults to tag name."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Build Linux binary (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    # the oldest system with SDL3, so that the binary starts on newer ones too
+    container: debian:13
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            ninja-build \
+            pkg-config \
+            git \
+            ca-certificates \
+            file \
+            libsdl3-dev \
+            libdbus-1-dev \
+            libgtest-dev \
+            nlohmann-json3-dev
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${VERSION#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCOMPUTER_CENTER_WERROR=ON \
+            -DCOMPUTER_CENTER_BUILD_TESTS=ON \
+            -DCOMPUTER_CENTER_VERSION="${{ steps.version.outputs.version }}"
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Pack the binary
+        env:
+          ARCH: ${{ matrix.arch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(build/computer-center --version | awk '{print $2}')"
+          name="computer-center-$version-linux-$ARCH"
+          mkdir -p "build/packages/$name"
+          cp build/computer-center build/computer-center-helper LICENSE README.MD "build/packages/$name/"
+          strip "build/packages/$name/computer-center" "build/packages/$name/computer-center-helper"
+          test "$(uname -m)" = "$ARCH"
+          file "build/packages/$name/computer-center"
+          tar -C build/packages -czf "build/packages/$name.tar.gz" "$name"
+          tar -tzvf "build/packages/$name.tar.gz"
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: computer-center-linux-${{ matrix.arch }}
+          path: build/packages/*.tar.gz
+          if-no-files-found: error
+      - name: Attach binary to release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          files: build/packages/*.tar.gz
