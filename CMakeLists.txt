@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 set(COMPUTER_CENTER_VERSION "" CACHE STRING "Project version; auto-detected from a git tag (vX.Y.Z) when empty")
-set(_cc_default_version "1.2.0")
+set(_cc_default_version "1.2.1")
 set(_cc_version "${COMPUTER_CENTER_VERSION}")
 if(_cc_version STREQUAL "")
 	find_package(Git QUIET)

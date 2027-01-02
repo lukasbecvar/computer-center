@@ -177,15 +177,7 @@ namespace computer_center::pages
         {
             ui::Renderer& r = ctx.r;
             const auto& t = ctx.theme;
-            if (card.hero)
-            {
-                r.fillRoundRectGradient(area, t.radius, ui::mix(t.panel, card.color, 0.16F), t.panel);
-                r.strokeRoundRect(area, t.radius, ui::mix(t.borderSoft, card.color, 0.2F));
-            }
-            else
-            {
-                ui::drawPanel(r, area, t);
-            }
+            ui::drawPanel(r, area, t);
             float right = area.right() - kPadding;
             if (!card.action.empty())
             {

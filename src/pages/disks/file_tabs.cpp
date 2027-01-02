@@ -31,28 +31,21 @@ namespace computer_center::pages
             return ::localtime_r(&time, &local) != nullptr && std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M", &local) > 0 ? text : "N/A";
         }
 
-        class LargeFilesTab final : public DiskTab
+        class LargeFilesView final : public DiskTab
         {
             public:
-                LargeFilesTab(Services& services, ScanView& scan): DiskTab(services), m_scan(scan) { m_table.sortColumn = 1; }
-                bool onEvent(const SDL_Event& event) override { return m_scan.onEvent(event); }
-                void onHide() override { m_scan.blur(); }
+                LargeFilesView(Services& services, ScanView& scan): DiskTab(services), m_scan(scan) { m_table.sortColumn = 1; }
 
-                void render(ui::UiContext& ctx, const ui::Rect& rect) override
+                void render(ui::UiContext& ctx, const ui::Rect& body) override
                 {
-                    const auto body = m_scan.render(ctx, rect);
-                    if (!body.has_value())
-                    {
-                        return;
-                    }
                     const auto& t = ctx.theme;
                     const auto result = m_scan.result();
                     sort(result);
                     const bool selected = m_table.selected >= 0 && static_cast<std::size_t>(m_table.selected) < result->largest.size();
-                    ui::drawPanel(ctx.r, *body, t);
-                    ctx.r.drawText("Largest files", body->x + 18.0F, body->y + 16.0F, t.text, 13.0F);
-                    ctx.r.drawText(ui::fitText(ctx.r, "The " + std::to_string(storage::kLargestFilesLimit) + " biggest ones at most. Double-click opens the folder.", body->w - 300.0F, 12.0F), body->x + 118.0F, body->y + 17.0F, t.textFaint, 12.0F);
-                    ui::button(ctx, ui::Rect{body->right() - 12.0F - 148.0F, body->y + 9.0F, 148.0F, 28.0F}, "Open in file manager", ui::ButtonKind::Secondary, [this, result]
+                    ui::drawPanel(ctx.r, body, t);
+                    ctx.r.drawText("Largest files", body.x + 18.0F, body.y + 16.0F, t.text, 13.0F);
+                    ctx.r.drawText(ui::fitText(ctx.r, "The " + std::to_string(storage::kLargestFilesLimit) + " biggest ones at most. Double-click opens the folder.", body.w - 300.0F, 12.0F), body.x + 118.0F, body.y + 17.0F, t.textFaint, 12.0F);
+                    ui::button(ctx, ui::Rect{body.right() - 12.0F - 148.0F, body.y + 9.0F, 148.0F, 28.0F}, "Open in file manager", ui::ButtonKind::Secondary, [this, result]
                     {
                         m_services.showInFileManager(result->largest[static_cast<std::size_t>(m_table.selected)].path);
                     }, 12.0F, selected);
@@ -85,7 +78,7 @@ namespace computer_center::pages
                             default: return {formatDate(file.modified), t.textDim};
                         }
                     };
-                    ui::dataTable(ctx, ui::Rect{body->x + 8.0F, body->y + 44.0F, body->w - 16.0F, body->h - 52.0F}, columns, model, m_table);
+                    ui::dataTable(ctx, ui::Rect{body.x + 8.0F, body.y + 44.0F, body.w - 16.0F, body.h - 52.0F}, columns, model, m_table);
                 }
 
             private:
@@ -121,20 +114,13 @@ namespace computer_center::pages
                 bool m_sortedDescending = true;
         };
 
-        class FileTypesTab final : public DiskTab
+        class FileTypesView final : public DiskTab
         {
             public:
-                FileTypesTab(Services& services, ScanView& scan): DiskTab(services), m_scan(scan) { m_table.sortColumn = 2; }
-                bool onEvent(const SDL_Event& event) override { return m_scan.onEvent(event); }
-                void onHide() override { m_scan.blur(); }
+                FileTypesView(Services& services, ScanView& scan): DiskTab(services), m_scan(scan) { m_table.sortColumn = 2; }
 
-                void render(ui::UiContext& ctx, const ui::Rect& rect) override
+                void render(ui::UiContext& ctx, const ui::Rect& body) override
                 {
-                    const auto body = m_scan.render(ctx, rect);
-                    if (!body.has_value())
-                    {
-                        return;
-                    }
                     const auto& t = ctx.theme;
                     const auto result = m_scan.result();
                     if (result != m_sorted)
@@ -154,10 +140,10 @@ namespace computer_center::pages
                         segments.push_back({storage::categoryName(category), static_cast<double>(bytes), colorOf(category), utils::formatBytes(bytes)});
                     }
 
-                    const bool wide = body->w >= 640.0F;
-                    const float listW = wide ? 280.0F : body->w;
-                    const float listH = wide ? body->h : std::min(320.0F, body->h * 0.5F);
-                    const ui::Rect categories{body->x, body->y, listW, listH};
+                    const bool wide = body.w >= 640.0F;
+                    const float listW = wide ? 280.0F : body.w;
+                    const float listH = wide ? body.h : std::min(320.0F, body.h * 0.5F);
+                    const ui::Rect categories{body.x, body.y, listW, listH};
                     ui::drawPanel(ctx.r, categories, t);
                     ctx.r.drawText("Categories", categories.x + 18.0F, categories.y + 15.0F, t.text, 13.0F);
                     ui::stackedBar(ctx, ui::Rect{categories.x + 18.0F, categories.y + 42.0F, categories.w - 36.0F, 14.0F}, segments, static_cast<double>(total));
@@ -192,7 +178,7 @@ namespace computer_center::pages
                     }
                     ctx.endScroll();
 
-                    const ui::Rect extensions = wide ? ui::Rect{body->x + listW + kGap, body->y, body->w - listW - kGap, body->h} : ui::Rect{body->x, body->y + listH + kGap, body->w, body->h - listH - kGap};
+                    const ui::Rect extensions = wide ? ui::Rect{body.x + listW + kGap, body.y, body.w - listW - kGap, body.h} : ui::Rect{body.x, body.y + listH + kGap, body.w, body.h - listH - kGap};
                     renderExtensions(ctx, extensions, result);
                 }
 
@@ -270,13 +256,13 @@ namespace computer_center::pages
         };
     }
 
-    std::unique_ptr<DiskTab> makeLargeFilesTab(Services& services, ScanView& scan)
+    std::unique_ptr<DiskTab> makeLargeFilesView(Services& services, ScanView& scan)
     {
-        return std::make_unique<LargeFilesTab>(services, scan);
+        return std::make_unique<LargeFilesView>(services, scan);
     }
 
-    std::unique_ptr<DiskTab> makeFileTypesTab(Services& services, ScanView& scan)
+    std::unique_ptr<DiskTab> makeFileTypesView(Services& services, ScanView& scan)
     {
-        return std::make_unique<FileTypesTab>(services, scan);
+        return std::make_unique<FileTypesView>(services, scan);
     }
 }

@@ -9,8 +9,7 @@ namespace computer_center::pages
         class DisksPage final : public Page
         {
             public:
-                explicit DisksPage(Services& services): Page(services), m_scan(services),
-                      m_tabs{makeDiskOverviewTab(services), makeDiskUsageTab(services, m_scan), makeLargeFilesTab(services, m_scan), makeFileTypesTab(services, m_scan), makeSmartTab(services)} {}
+                explicit DisksPage(Services& services): Page(services), m_tabs{makeDiskOverviewTab(services), makeDiskUsageTab(services), makeSmartTab(services)} {}
                 const char* id() const override { return "disks"; }
                 const char* title() const override { return "Disks"; }
                 bool hasCharts() const override { return m_tab == 0; }
@@ -26,8 +25,11 @@ namespace computer_center::pages
                     }
                     if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_TAB && (event.key.mod & SDL_KMOD_CTRL) != 0)
                     {
-                        const std::size_t step = (event.key.mod & SDL_KMOD_SHIFT) != 0 ? m_tabs.size() - 1 : 1;
-                        select((m_tab + step) % m_tabs.size());
+                        const bool back = (event.key.mod & SDL_KMOD_SHIFT) != 0;
+                        if (!m_tabs[m_tab]->step(back))
+                        {
+                            select((m_tab + (back ? m_tabs.size() - 1 : 1)) % m_tabs.size());
+                        }
                         return true;
                     }
                     return false;
@@ -51,7 +53,7 @@ namespace computer_center::pages
                 void render(ui::UiContext& ctx, const ui::Rect& rect) override
                 {
                     m_services.facts.refreshDisksAfter(std::chrono::seconds(10));
-                    ui::tabBar(ctx, ui::Rect{rect.x, rect.y, rect.w, 36.0F}, {"Overview", "Usage", "Large files", "File types", "SMART"}, static_cast<int>(m_tab), [this](int index) { select(static_cast<std::size_t>(index)); });
+                    ui::tabBar(ctx, ui::Rect{rect.x, rect.y, rect.w, 36.0F}, {"Overview", "Usage", "SMART"}, static_cast<int>(m_tab), [this](int index) { select(static_cast<std::size_t>(index)); });
                     m_tabs[m_tab]->render(ctx, ui::Rect{rect.x, rect.y + 50.0F, rect.w, rect.h - 50.0F});
                 }
 
@@ -62,8 +64,7 @@ namespace computer_center::pages
                     m_tab = index;
                 }
 
-                ScanView m_scan; // before the tabs, which refer to it
-                std::array<std::unique_ptr<DiskTab>, 5> m_tabs;
+                std::array<std::unique_ptr<DiskTab>, 3> m_tabs;
                 std::size_t m_tab = 0;
         };
     }

@@ -21,12 +21,14 @@ namespace computer_center::pages
             virtual void render(ui::UiContext& ctx, const ui::Rect& rect) = 0;
             virtual bool onEvent(const SDL_Event&) { return false; }
             virtual void onHide() {}
+            // Ctrl+Tab inside the tab, false when there is no further view
+            virtual bool step(bool) { return false; }
 
         protected:
             Services& m_services;
     };
 
-    // disk scan shared by three tabs
+    // disk scan shared by the views of the usage tab
     class ScanView
     {
         public:
@@ -51,8 +53,9 @@ namespace computer_center::pages
     };
 
     [[nodiscard]] std::unique_ptr<DiskTab> makeDiskOverviewTab(Services& services);
-    [[nodiscard]] std::unique_ptr<DiskTab> makeDiskUsageTab(Services& services, ScanView& scan);
-    [[nodiscard]] std::unique_ptr<DiskTab> makeLargeFilesTab(Services& services, ScanView& scan);
-    [[nodiscard]] std::unique_ptr<DiskTab> makeFileTypesTab(Services& services, ScanView& scan);
+    [[nodiscard]] std::unique_ptr<DiskTab> makeDiskUsageTab(Services& services);
+    [[nodiscard]] std::unique_ptr<DiskTab> makeFoldersView(Services& services, ScanView& scan);
+    [[nodiscard]] std::unique_ptr<DiskTab> makeLargeFilesView(Services& services, ScanView& scan);
+    [[nodiscard]] std::unique_ptr<DiskTab> makeFileTypesView(Services& services, ScanView& scan);
     [[nodiscard]] std::unique_ptr<DiskTab> makeSmartTab(Services& services);
 }
